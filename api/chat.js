@@ -28,12 +28,20 @@ export default async function handler(req, res) {
     });
 
     const data = await response.json();
-    const reply =
-      data?.candidates?.[0]?.content?.parts?.[0]?.text ||
-      "Sorry, I couldn't reply right now.";
+
+    // Gemini側からエラーが返ってきた場合、その内容をそのまま画面に出す
+    if (!response.ok || data.error) {
+      const errMsg = data?.error?.message || `HTTP ${response.status}`;
+      return res.status(response.status || 500).json({ error: `Gemini Error: ${errMsg}` });
+    }
+
+    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!reply) {
+      return res.status(500).json({ error: "No text returned from Gemini" });
+    }
 
     return res.status(200).json({ reply });
   } catch (err) {
-    return res.status(500).json({ error: "Failed to call Gemini API" });
+    return res.status(500).json({ error: `Server Error: ${err.message}` });
   }
 }
