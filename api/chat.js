@@ -10,7 +10,7 @@ export default async function handler(req, res) {
 
   try {
     const { message } = req.body;
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
 
     const response = await fetch(url, {
       method: "POST",
@@ -29,7 +29,6 @@ export default async function handler(req, res) {
 
     const data = await response.json();
 
-    // Gemini側からエラーが返ってきた場合、その内容をそのまま画面に出す
     if (!response.ok || data.error) {
       const errMsg = data?.error?.message || `HTTP ${response.status}`;
       return res.status(response.status || 500).json({ error: `Gemini Error: ${errMsg}` });
