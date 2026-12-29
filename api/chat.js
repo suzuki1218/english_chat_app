@@ -8,8 +8,38 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: "GEMINI_API_KEY is not set" });
   }
 
+  async function fetchGeminiWithRetry(url, payload, maxRetries = 2) {
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json();
+
+      const errMsg = data?.error?.message || "";
+      const isHighDemand =
+        response.status === 503 ||
+        response.status === 429 ||
+        /high demand|overloaded|unavailable/i.test(errMsg);
+
+      if (!isHighDemand || attempt === maxRetries) {
+        return { response, data };
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 800 * (attempt + 1)));
+    }
+  }
+
   try {
-    const { mode = "chat", message, history = [], energy = 5, mood = "guarded" } = req.body || {};
+    const {
+      mode = "chat",
+      message,
+      history = [],
+      energy = 5,
+      mood = "guarded"
+    } = req.body || {};
+
     if (!message || typeof message !== "string") {
       return res.status(400).json({ error: "Message is required" });
     }
@@ -20,26 +50,23 @@ export default async function handler(req, res) {
       const translatePrompt = [
         "Translate the Japanese text into natural, concise English for a high school teacher talking to a foreign student.",
         "Target vocabulary level: Target 1200 (Eiken / university entrance exam prep).",
-        "Return ONLY valid JSON: {\"english\":\"string\",\"note\":\"string\"}"
+        'Return ONLY valid JSON: {"english":"string","note":"string"}'
       ].join("\n");
 
-      const response = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: translatePrompt }] },
-          contents: [{ role: "user", parts: [{ text: message.slice(0, 500) }] }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            temperature: 0.4
-          }
-        })
+      const { response, data } = await fetchGeminiWithRetry(url, {
+        system_instruction: { parts: [{ text: translatePrompt }] },
+        contents: [{ role: "user", parts: [{ text: message.slice(0, 500) }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          temperature: 0.4
+        }
       });
 
-      const data = await response.json();
       if (!response.ok || data.error) {
         const errMsg = data?.error?.message || `HTTP ${response.status}`;
-        return res.status(response.status || 500).json({ error: `Gemini Error: ${errMsg}` });
+        return res
+          .status(response.status || 500)
+          .json({ error: `Gemini Error: ${errMsg}` });
       }
 
       const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
@@ -82,62 +109,3 @@ export default async function handler(req, res) {
       "Current student energy (0-5): " + Number(energy) + ".",
       "Current student mood: " + String(mood) + ".",
       "Keep student reply SHORT and simple (1 short sentence + 1 easy question, around 8-16 words total).",
-      "Evaluate the teacher's English and return energyDelta strictly as -1, 0, or +1:",
-      "- +1: ambitious/good Target 1200 word, idiom, or clear subordinate clause/reason.",
-      "- 0: natural and acceptable, even if simple.",
-      "- -1: spelling/grammar mistake, unclear meaning, or too terse/dry ('Yes.', 'OK.', single word).",
-      "Include 'translation': natural Japanese translation of 'reply'.",
-      "Include 'feedback': short Japanese note (correction, Target 1200 tip, reason).",
-      "Return ONLY valid JSON matching this schema:",
-      '{"reply":"string","translation":"string","energyDelta":-1|0|1,"mood":"happy|neutral|guarded|tired","feedback":"string","highlightWord":"string"}'
-    ].join("\n");
-
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: systemPrompt }] },
-        contents,
-        generationConfig: {
-          responseMimeType: "application/json",
-          temperature: 0.65
-        }
-      })
-    });
-
-    const data = await response.json();
-    if (!response.ok || data.error) {
-      const errMsg = data?.error?.message || `HTTP ${response.status}`;
-      return res.status(response.status || 500).json({ error: `Gemini Error: ${errMsg}` });
-    }
-
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-    let parsed;
-    try {
-      parsed = JSON.parse(rawText);
-    } catch {
-      const match = rawText.match(/\{[\s\S]*\}/);
-      parsed = match ? JSON.parse(match[0]) : null;
-    }
-
-    if (!parsed || typeof parsed.reply !== "string") {
-      return res.status(500).json({ error: "Invalid JSON returned from Gemini" });
-    }
-
-    let delta = Number(parsed.energyDelta);
-    if (delta > 0) delta = 1;
-    else if (delta < 0) delta = -1;
-    else delta = 0;
-
-    return res.status(200).json({
-      reply: parsed.reply,
-      translation: parsed.translation || "",
-      energyDelta: delta,
-      mood: parsed.mood || "neutral",
-      feedback: parsed.feedback || "",
-      highlightWord: parsed.highlightWord || ""
-    });
-  } catch (err) {
-    return res.status(500).json({ error: `Server Error: ${err.message}` });
-  }
-}
