@@ -109,3 +109,69 @@ export default async function handler(req, res) {
       "Current student energy (0-5): " + Number(energy) + ".",
       "Current student mood: " + String(mood) + ".",
       "Keep student reply SHORT and simple (1 short sentence + 1 easy question, around 8-16 words total).",
+      "Evaluate ONLY the teacher's latest English message (NEVER critique or mention your own reply's phrasing or naturalness):",
+      "- energyDelta strictly -1, 0, or +1:",
+      "  * +1: ambitious/good Target 1200 word, idiom, or clear subordinate clause/reason.",
+      "  * 0: natural and acceptable, even if simple.",
+      "  * -1: spelling/grammar mistake, unclear meaning, or too terse/dry ('Yes.', 'OK.', single word).",
+      "- 'feedback': concise Japanese critique strictly about the teacher's English (spelling, grammar, naturalness, and how to upgrade using Target 1200). Do NOT refer to the student's/AI's own reply.",
+      "- 'targetWordsInReply': array of exact English words/phrases from your 'reply' that belong around Target 1200 level (for highlighting).",
+      "- 'targetWordsInUser': array of exact English words/phrases from the teacher's message that belong around Target 1200 level.",
+      "- 'translation': natural Japanese translation of 'reply'.",
+      "Return ONLY valid JSON matching this schema:",
+      '{"reply":"string","translation":"string","energyDelta":-1|0|1,"mood":"happy|neutral|guarded|tired","feedback":"string","highlightWord":"string","targetWordsInReply":["string"],"targetWordsInUser":["string"]}'
+    ].join("\n");
+
+    const { response, data } = await fetchGeminiWithRetry(url, {
+      system_instruction: { parts: [{ text: systemPrompt }] },
+      contents,
+      generationConfig: {
+        responseMimeType: "application/json",
+        temperature: 0.65
+      }
+    });
+
+    if (!response.ok || data.error) {
+      const errMsg = data?.error?.message || `HTTP ${response.status}`;
+      return res
+        .status(response.status || 500)
+        .json({ error: `Gemini Error: ${errMsg}` });
+    }
+
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    let parsed;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      const match = rawText.match(/\{[\s\S]*\}/);
+      parsed = match ? JSON.parse(match[0]) : null;
+    }
+
+    if (!parsed || typeof parsed.reply !== "string") {
+      return res.status(500).json({ error: "Invalid JSON returned from Gemini" });
+    }
+
+    let delta = Number(parsed.energyDelta);
+    if (delta > 0) delta = 1;
+    else if (delta < 0) delta = -1;
+    else delta = 0;
+
+    const cleanWords = (arr) =>
+      Array.isArray(arr)
+        ? arr.map((w) => String(w || "").trim()).filter(Boolean).slice(0, 8)
+        : [];
+
+    return res.status(200).json({
+      reply: parsed.reply,
+      translation: parsed.translation || "",
+      energyDelta: delta,
+      mood: parsed.mood || "neutral",
+      feedback: parsed.feedback || "",
+      highlightWord: parsed.highlightWord || "",
+      targetWordsInReply: cleanWords(parsed.targetWordsInReply),
+      targetWordsInUser: cleanWords(parsed.targetWordsInUser)
+    });
+  } catch (err) {
+    return res.status(500).json({ error: `Server Error: ${err.message}` });
+  }
+}
