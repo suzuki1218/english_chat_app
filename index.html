@@ -348,27 +348,27 @@
     }
 
     function applyUserHighlights(msgEl, text, isAssist, targetWords) {
-      if (!msgEl) return;
-      const mainText = msgEl.querySelector("span");
-      if (!mainText) return;
-      const displayText = isAssist ? `[英訳アシスト] ${text}` : text;
-      renderHighlightedText(mainText, displayText, targetWords);
-    }
+  if (!msgEl) return;
+  const mainText = msgEl.querySelector("span");
+  if (!mainText) return;
+  const displayText = isAssist ? "[英訳アシスト] " + text : text;
+  renderHighlightedText(mainText, displayText, targetWords);
+}
 
-    function appendAiMessage(text, translation = "", targetWords = []) {
-      const words = countWords(text);
-      const div = document.createElement("div");
-      div.className = "msg ai";
-      div.dataset.translated = "false";
+function appendAiMessage(text, translation = "", targetWords = []) {
+  const words = countWords(text);
+  const div = document.createElement("div");
+  div.className = "msg ai";
+  div.dataset.translated = "false";
 
-      const mainText = document.createElement("span");
-      renderHighlightedText(mainText, text, targetWords);
-      div.appendChild(mainText);
+  const mainText = document.createElement("span");
+  renderHighlightedText(mainText, text, targetWords);
+  div.appendChild(mainText);
 
-      const hint = document.createElement("span");
-      hint.className = "dict-hint";
-      hint.textContent = `タップで和訳（辞書コスト: -${words}秒）`;
-      div.appendChild(hint);
+  const hint = document.createElement("span");
+  hint.className = "dict-hint";
+  hint.textContent = "タップで和訳（辞書コスト: -" + words + "秒）";
+  div.appendChild(hint);
 
       div.addEventListener("click", async () => {
         if (isFinished) return;
