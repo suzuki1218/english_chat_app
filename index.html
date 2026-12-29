@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>昼休みの5分間 - 英語ゲーム（ハート表示版）</title>
+  <title>昼休みの5分間 - 英語ゲーム（英訳アシスト版）</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -77,9 +77,13 @@
       background: #e5e7eb;
       color: var(--text);
     }
+    .btn.danger {
+      background: var(--bad);
+      color: #fff;
+    }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .chat {
-      height: 350px;
+      height: 340px;
       overflow-y: auto;
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -133,6 +137,21 @@
       font-size: 0.92rem;
       line-height: 1.5;
     }
+    .assist-box {
+      border: 1px solid #fca5a5;
+      background: #fef2f2;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.92rem;
+    }
+    .assist-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
     .delta-pos { color: var(--good); font-weight: 700; }
     .delta-neg { color: var(--bad); font-weight: 700; }
     .composer {
@@ -159,7 +178,7 @@
 <body>
   <div class="app">
     <div class="meta">
-      <span><strong>昼休みの5分間</strong>｜相手の吹き出しをタップで和訳（語数×1秒消費）</span>
+      <span><strong>昼休みの5分間</strong>｜タップで和訳（語数×1秒）／日本語入力は英訳アシスト（語数×2秒・♥-1・機嫌悪化）</span>
       <span id="moodLabel">気分: 警戒中</span>
     </div>
 
@@ -169,7 +188,6 @@
           <span>生徒のエネルギー</span>
           <span id="energyText" class="hearts" aria-label="エネルギー5のうち5">♥♥♥♥♥</span>
         </div>
-        <div id="hearts" class="hearts" aria-hidden="true"></div>
       </div>
       <div id="timer" class="timer">05:00</div>
       <button id="resetBtn" class="btn secondary" type="button">やり直す</button>
@@ -177,12 +195,20 @@
 
     <div id="chat" class="chat"></div>
 
+    <div id="assistBox" class="assist-box" hidden>
+      <div id="assistText"></div>
+      <div class="assist-actions">
+        <button id="confirmAssistBtn" class="btn danger" type="button">ペナルティを飲んで送信</button>
+        <button id="cancelAssistBtn" class="btn secondary" type="button">やめて自力で書く</button>
+      </div>
+    </div>
+
     <div id="feedbackBox" class="feedback">
       <strong>受験英語メモ：</strong> ターゲット1200級の語彙や理由を足すと +1、ミスや `OK.` だけだと -1。
     </div>
 
     <form id="form" class="composer">
-      <input id="input" type="text" placeholder="短くてもOK（例: I noticed you were absent.）" autocomplete="off" required />
+      <input id="input" type="text" placeholder="英語で入力（日本語を打つと英訳アシスト確認が出ます）" autocomplete="off" required />
       <button id="sendBtn" class="btn" type="submit">送信</button>
     </form>
   </div>
@@ -190,11 +216,21 @@
   <script>
     const INITIAL_SECONDS = 300;
     const MAX_ENERGY = 5;
+    const MOOD_ORDER = ["happy", "neutral", "guarded", "tired"];
+    const MOOD_MAP = {
+      happy: "気分: 少し笑顔",
+      neutral: "気分: 落ち着いている",
+      guarded: "気分: 警戒中",
+      tired: "気分: 限界に近い"
+    };
+
     let secondsLeft = INITIAL_SECONDS;
     let energy = MAX_ENERGY;
+    let mood = "guarded";
     let history = [];
     let isFinished = false;
     let isSending = false;
+    let pendingAssist = null;
 
     const chatEl = document.getElementById("chat");
     const formEl = document.getElementById("form");
@@ -203,20 +239,31 @@
     const resetBtn = document.getElementById("resetBtn");
     const timerEl = document.getElementById("timer");
     const energyTextEl = document.getElementById("energyText");
-    const heartsEl = document.getElementById("hearts");
     const feedbackEl = document.getElementById("feedbackBox");
     const moodEl = document.getElementById("moodLabel");
+    const assistBoxEl = document.getElementById("assistBox");
+    const assistTextEl = document.getElementById("assistText");
+    const confirmAssistBtn = document.getElementById("confirmAssistBtn");
+    const cancelAssistBtn = document.getElementById("cancelAssistBtn");
 
-    const MOOD_MAP = {
-      happy: "気分: 少し笑顔",
-      neutral: "気分: 落ち着いている",
-      guarded: "気分: 警戒中",
-      tired: "気分: 限界に近い"
-    };
+    function hasJapanese(text) {
+      return /[\u3040-\u30ff\u3400-\u9fff]/.test(String(text || ""));
+    }
 
     function countWords(text) {
       const matches = String(text || "").trim().match(/[A-Za-z0-9']+/g);
       return matches ? matches.length : 0;
+    }
+
+    function setMood(nextMood) {
+      mood = MOOD_ORDER.includes(nextMood) ? nextMood : "neutral";
+      moodEl.textContent = MOOD_MAP[mood];
+    }
+
+    function worsenMood() {
+      const idx = MOOD_ORDER.indexOf(mood);
+      const nextIdx = Math.min(MOOD_ORDER.length - 1, (idx === -1 ? 2 : idx) + 1);
+      setMood(MOOD_ORDER[nextIdx]);
     }
 
     function updateTimerDisplay() {
@@ -237,10 +284,10 @@
       }
     }
 
-    function appendUserMessage(text) {
+    function appendUserMessage(text, isAssist = false) {
       const div = document.createElement("div");
       div.className = "msg user";
-      div.textContent = text;
+      div.textContent = isAssist ? `[英訳アシスト] ${text}` : text;
       chatEl.appendChild(div);
       chatEl.scrollTop = chatEl.scrollHeight;
     }
@@ -282,9 +329,11 @@
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
+                mode: "chat",
                 message: `Translate this English sentence into natural, short Japanese only: "${text}"`,
                 history: [],
-                energy
+                energy,
+                mood
               })
             });
             const data = await res.json();
@@ -316,7 +365,6 @@
       energyTextEl.classList.remove("mid", "low");
       if (energy <= 1) energyTextEl.classList.add("low");
       else if (energy <= 3) energyTextEl.classList.add("mid");
-      heartsEl.textContent = "";
     }
 
     function updateEnergy(delta) {
@@ -329,6 +377,8 @@
 
     function finishGame(message) {
       isFinished = true;
+      pendingAssist = null;
+      assistBoxEl.hidden = true;
       inputEl.disabled = true;
       sendBtn.disabled = true;
       const div = document.createElement("div");
@@ -338,16 +388,77 @@
       chatEl.scrollTop = chatEl.scrollHeight;
     }
 
+    async function sendEnglishMessage(englishText, isAssist = false, assistPenaltySec = 0) {
+      isSending = true;
+      sendBtn.disabled = true;
+      appendUserMessage(englishText, isAssist);
+
+      if (isAssist && assistPenaltySec > 0) {
+        consumeSeconds(assistPenaltySec);
+        worsenMood();
+        updateEnergy(-1);
+        if (isFinished) {
+          isSending = false;
+          return;
+        }
+      }
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: "chat",
+            message: englishText,
+            history,
+            energy,
+            mood
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || data.error) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+
+        history.push({ role: "user", text: englishText });
+        history.push({ role: "model", text: data.reply });
+
+        appendAiMessage(data.reply, data.translation);
+        setMood(data.mood || mood);
+
+        const delta = Number(data.energyDelta) || 0;
+        const deltaClass = delta > 0 ? "delta-pos" : delta < 0 ? "delta-neg" : "";
+        const deltaSign = delta > 0 ? `+${delta}` : `${delta}`;
+        const wordNote = data.highlightWord ? `（注目語: ${data.highlightWord}）` : "";
+        const assistNote = isAssist ? ` [英訳コスト: -${assistPenaltySec}秒 / ♥-1 / 機嫌ダウン]` : "";
+
+        feedbackEl.innerHTML =
+          `<strong>判定 <span class="${deltaClass}">${deltaSign}</span> ${wordNote}${assistNote}：</strong>` +
+          `${data.feedback || "文法の確認を続けましょう。"}`;
+
+        updateEnergy(delta);
+      } catch (err) {
+        finishGame(`通信エラー: ${err.message}`);
+      } finally {
+        isSending = false;
+        if (!isFinished) sendBtn.disabled = false;
+      }
+    }
+
     function resetGame() {
       secondsLeft = INITIAL_SECONDS;
       energy = MAX_ENERGY;
+      mood = "guarded";
       history = [];
+      pendingAssist = null;
       isFinished = false;
       isSending = false;
+      assistBoxEl.hidden = true;
       inputEl.disabled = false;
       sendBtn.disabled = false;
+      inputEl.value = "";
       chatEl.innerHTML = "";
-      moodEl.textContent = MOOD_MAP.guarded;
+      setMood("guarded");
       feedbackEl.innerHTML = "<strong>受験英語メモ：</strong> ターゲット1200級の語彙や理由を足すと +1、ミスや `OK.` だけだと -1。";
       updateEnergy(0);
       updateTimerDisplay();
@@ -369,44 +480,58 @@
       const text = inputEl.value.trim();
       if (!text) return;
 
+      if (!hasJapanese(text)) {
+        inputEl.value = "";
+        await sendEnglishMessage(text, false, 0);
+        return;
+      }
+
       isSending = true;
       sendBtn.disabled = true;
-      appendUserMessage(text);
-      inputEl.value = "";
+      assistBoxEl.hidden = true;
+      assistTextEl.textContent = "日本語を英語に変換中...";
+      assistBoxEl.hidden = false;
 
       try {
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: text, history, energy })
+          body: JSON.stringify({ mode: "translate", message: text })
         });
         const data = await res.json();
-        if (!res.ok || data.error) {
-          throw new Error(data.error || `HTTP ${res.status}`);
+        if (!res.ok || data.error || !data.english) {
+          throw new Error(data.error || "英訳に失敗しました");
         }
 
-        history.push({ role: "user", text });
-        history.push({ role: "model", text: data.reply });
+        const words = Math.max(1, Number(data.words) || countWords(data.english));
+        const penaltySec = words * 2;
+        pendingAssist = { english: data.english, penaltySec };
 
-        appendAiMessage(data.reply, data.translation);
-        moodEl.textContent = MOOD_MAP[data.mood] || "気分: 変化中";
-
-        const delta = Number(data.energyDelta) || 0;
-        const deltaClass = delta > 0 ? "delta-pos" : delta < 0 ? "delta-neg" : "";
-        const deltaSign = delta > 0 ? `+${delta}` : `${delta}`;
-        const wordNote = data.highlightWord ? `（注目語: ${data.highlightWord}）` : "";
-
-        feedbackEl.innerHTML =
-          `<strong>判定 <span class="${deltaClass}">${deltaSign}</span> ${wordNote}：</strong>` +
-          `${data.feedback || "文法の確認を続けましょう。"}`;
-
-        updateEnergy(delta);
+        assistTextEl.innerHTML =
+          `<strong>英訳案：</strong> ${data.english}（${words}語）<br>` +
+          `<strong>ペナルティ：</strong> -${penaltySec}秒 / ♥-1 / 相手の機嫌が1段階悪化`;
+        assistBoxEl.hidden = false;
       } catch (err) {
-        finishGame(`通信エラー: ${err.message}`);
+        assistTextEl.textContent = `英訳エラー: ${err.message}`;
       } finally {
         isSending = false;
         if (!isFinished) sendBtn.disabled = false;
       }
+    });
+
+    confirmAssistBtn.addEventListener("click", async () => {
+      if (!pendingAssist || isFinished || isSending) return;
+      const { english, penaltySec } = pendingAssist;
+      pendingAssist = null;
+      assistBoxEl.hidden = true;
+      inputEl.value = "";
+      await sendEnglishMessage(english, true, penaltySec);
+    });
+
+    cancelAssistBtn.addEventListener("click", () => {
+      pendingAssist = null;
+      assistBoxEl.hidden = true;
+      inputEl.focus();
     });
 
     resetBtn.addEventListener("click", resetGame);
