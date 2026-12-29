@@ -1,541 +1,395 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>昼休みの5分間 - 英語ゲーム（英訳アシスト版）</title>
-  <style>
-    :root {
-      --bg: #f4f6f9;
-      --card: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --accent: #2563eb;
-      --good: #16a34a;
-      --warn: #d97706;
-      --bad: #dc2626;
-      --border: #e5e7eb;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      display: flex;
-      justify-content: center;
-      padding: 16px;
-    }
-    .app {
-      width: 100%;
-      max-width: 720px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .hud {
-      display: grid;
-      grid-template-columns: 1fr auto auto;
-      gap: 12px;
-      align-items: center;
-    }
-    .hearts {
-      display: flex;
-      gap: 4px;
-      margin-top: 4px;
-      font-size: 1.5rem;
-      line-height: 1;
-      letter-spacing: 0.08em;
-      color: var(--bad);
-      transition: color 0.25s ease;
-    }
-    .hearts.mid { color: var(--warn); }
-    .hearts.low { color: #991b1b; }
-    .timer {
-      font-variant-numeric: tabular-nums;
-      font-size: 1.25rem;
-      font-weight: 700;
-      padding: 6px 12px;
-      border-radius: 10px;
-      background: #eff6ff;
-      color: var(--accent);
-    }
-    .btn {
-      border: 0;
-      border-radius: 10px;
-      padding: 9px 14px;
-      font-weight: 600;
-      cursor: pointer;
-      background: var(--accent);
-      color: #fff;
-    }
-    .btn.secondary {
-      background: #e5e7eb;
-      color: var(--text);
-    }
-    .btn.danger {
-      background: var(--bad);
-      color: #fff;
-    }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .chat {
-      height: 340px;
-      overflow-y: auto;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      background: #fafafa;
-    }
-    .msg {
-      max-width: 84%;
-      padding: 10px 12px;
-      border-radius: 12px;
-      line-height: 1.5;
-      white-space: pre-wrap;
-    }
-    .msg.ai {
-      align-self: flex-start;
-      background: #fff;
-      border: 1px solid var(--border);
-      cursor: pointer;
-    }
-    .msg.ai.translated {
-      border-color: #93c5fd;
-      background: #f8fbff;
-    }
-    .msg.user {
-      align-self: flex-end;
-      background: var(--accent);
-      color: #fff;
-    }
-    .dict-hint {
-      display: block;
-      margin-top: 6px;
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-    .translation {
-      display: block;
-      margin-top: 6px;
-      padding-top: 6px;
-      border-top: 1px dashed #cbd5e1;
-      font-size: 0.9rem;
-      color: #1e3a8a;
-    }
-    .feedback {
-      border-left: 4px solid var(--accent);
-      background: #f8fafc;
-      padding: 10px 12px;
-      border-radius: 8px;
-      font-size: 0.92rem;
-      line-height: 1.5;
-    }
-    .assist-box {
-      border: 1px solid #fca5a5;
-      background: #fef2f2;
-      border-radius: 10px;
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      font-size: 0.92rem;
-    }
-    .assist-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .delta-pos { color: var(--good); font-weight: 700; }
-    .delta-neg { color: var(--bad); font-weight: 700; }
-    .composer {
-      display: flex;
-      gap: 8px;
-    }
-    input[type="text"] {
-      flex: 1;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 1rem;
-    }
-    .meta {
-      font-size: 0.85rem;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-  </style>
-</head>
-<body>
-  <div class="app">
-    <div class="meta">
-      <span><strong>昼休みの5分間</strong>｜タップで和訳（語数×1秒）／日本語入力は英訳アシスト（語数×2秒・♥-1・機嫌悪化）</span>
-      <span id="moodLabel">気分: 警戒中</span>
-    </div>
+const INITIAL_SECONDS = 300;
+const MAX_ENERGY = 5;
+const MOOD_ORDER = ["happy", "neutral", "guarded", "tired"];
+const MOOD_MAP = {
+  happy: "気分: 少し笑顔",
+  neutral: "気分: 落ち着いている",
+  guarded: "気分: 警戒中",
+  tired: "気分: 限界に近い"
+};
 
-    <div class="hud">
-      <div>
-        <div class="meta">
-          <span>生徒のエネルギー</span>
-          <span id="energyText" class="hearts" aria-label="エネルギー5のうち5">♥♥♥♥♥</span>
-        </div>
-      </div>
-      <div id="timer" class="timer">05:00</div>
-      <button id="resetBtn" class="btn secondary" type="button">やり直す</button>
-    </div>
+// Geminiが配列を返しそびれたときの補助用（ターゲット1200級の代表語・活用形）
+const FALLBACK_TARGET_WORDS = [
+  "absent", "appreciate", "avoid", "suggest", "attend", "hesitate",
+  "notice", "require", "support", "concern", "consider", "mention",
+  "improve", "encourage", "comfortable", "anxious", "nervous", "honest",
+  "explain", "prepare", "recover", "situation", "reason", "effort"
+];
 
-    <div id="chat" class="chat"></div>
+let secondsLeft = INITIAL_SECONDS;
+let energy = MAX_ENERGY;
+let mood = "guarded";
+let history = [];
+let isFinished = false;
+let isSending = false;
+let pendingAssist = null;
 
-    <div id="assistBox" class="assist-box" hidden>
-      <div id="assistText"></div>
-      <div class="assist-actions">
-        <button id="confirmAssistBtn" class="btn danger" type="button">ペナルティを飲んで送信</button>
-        <button id="cancelAssistBtn" class="btn secondary" type="button">やめて自力で書く</button>
-      </div>
-    </div>
+const chatEl = document.getElementById("chat");
+const formEl = document.getElementById("form");
+const inputEl = document.getElementById("input");
+const sendBtn = document.getElementById("sendBtn");
+const resetBtn = document.getElementById("resetBtn");
+const timerEl = document.getElementById("timer");
+const energyTextEl = document.getElementById("energyText");
+const feedbackEl = document.getElementById("feedbackBox");
+const moodEl = document.getElementById("moodLabel");
+const assistBoxEl = document.getElementById("assistBox");
+const assistTextEl = document.getElementById("assistText");
+const confirmAssistBtn = document.getElementById("confirmAssistBtn");
+const cancelAssistBtn = document.getElementById("cancelAssistBtn");
 
-    <div id="feedbackBox" class="feedback">
-      <strong>受験英語メモ：</strong> ターゲット1200級の語彙や理由を足すと +1、ミスや `OK.` だけだと -1。
-    </div>
+function escapeRegExp(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
-    <form id="form" class="composer">
-      <input id="input" type="text" placeholder="英語で入力（日本語を打つと英訳アシスト確認が出ます）" autocomplete="off" required />
-      <button id="sendBtn" class="btn" type="submit">送信</button>
-    </form>
-  </div>
+function renderHighlightedText(container, text, targetWords = []) {
+  container.textContent = "";
+  const merged = Array.from(
+    new Set([
+      ...(Array.isArray(targetWords) ? targetWords : []),
+      ...FALLBACK_TARGET_WORDS
+    ])
+  ).filter((w) => /^[A-Za-z][A-Za-z'-]*$/.test(w));
 
-  <script>
-    const INITIAL_SECONDS = 300;
-    const MAX_ENERGY = 5;
-    const MOOD_ORDER = ["happy", "neutral", "guarded", "tired"];
-    const MOOD_MAP = {
-      happy: "気分: 少し笑顔",
-      neutral: "気分: 落ち着いている",
-      guarded: "気分: 警戒中",
-      tired: "気分: 限界に近い"
-    };
+  if (merged.length === 0) {
+    container.textContent = text;
+    return;
+  }
 
-    let secondsLeft = INITIAL_SECONDS;
-    let energy = MAX_ENERGY;
-    let mood = "guarded";
-    let history = [];
-    let isFinished = false;
-    let isSending = false;
-    let pendingAssist = null;
+  // 長い語句を優先してマッチさせる
+  merged.sort((a, b) => b.length - a.length);
+  const pattern = new RegExp(`\\b(?:${merged.map(escapeRegExp).join("|")})\\b`, "gi");
 
-    const chatEl = document.getElementById("chat");
-    const formEl = document.getElementById("form");
-    const inputEl = document.getElementById("input");
-    const sendBtn = document.getElementById("sendBtn");
-    const resetBtn = document.getElementById("resetBtn");
-    const timerEl = document.getElementById("timer");
-    const energyTextEl = document.getElementById("energyText");
-    const feedbackEl = document.getElementById("feedbackBox");
-    const moodEl = document.getElementById("moodLabel");
-    const assistBoxEl = document.getElementById("assistBox");
-    const assistTextEl = document.getElementById("assistText");
-    const confirmAssistBtn = document.getElementById("confirmAssistBtn");
-    const cancelAssistBtn = document.getElementById("cancelAssistBtn");
+  let lastIndex = 0;
+  let match;
+  while ((match = pattern.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      container.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+    }
+    const span = document.createElement("span");
+    span.className = "target-word";
+    span.textContent = match[0];
+    container.appendChild(span);
+    lastIndex = pattern.reset ? pattern.lastIndex : match.index + match[0].length;
+    if (match[0].length === 0) break;
+  }
 
-    function hasJapanese(text) {
-      return /[\u3040-\u30ff\u3400-\u9fff]/.test(String(text || ""));
+  if (lastIndex < text.length) {
+    container.appendChild(document.createTextNode(text.slice(lastIndex)));
+  }
+}
+
+function hasJapanese(text) {
+  return /[\u3040-\u30ff\u3400-\u9fff]/.test(String(text || ""));
+}
+
+function countWords(text) {
+  const matches = String(text || "").trim().match(/[A-Za-z0-9']+/g);
+  return matches ? matches.length : 0;
+}
+
+function setMood(nextMood) {
+  mood = MOOD_ORDER.includes(nextMood) ? nextMood : "neutral";
+  moodEl.textContent = MOOD_MAP[mood];
+}
+
+function worsenMood() {
+  const idx = MOOD_ORDER.indexOf(mood);
+  const nextIdx = Math.min(MOOD_ORDER.length - 1, (idx === -1 ? 2 : idx) + 1);
+  setMood(MOOD_ORDER[nextIdx]);
+}
+
+function updateTimerDisplay() {
+  const m = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
+  const s = String(secondsLeft % 60).padStart(2, "0");
+  timerEl.textContent = `${m}:${s}`;
+}
+
+function consumeSeconds(sec, reasonText) {
+  if (isFinished) return;
+  secondsLeft = Math.max(0, secondsLeft - sec);
+  updateTimerDisplay();
+  if (reasonText) {
+    feedbackEl.innerHTML = reasonText;
+  }
+  if (secondsLeft <= 0) {
+    finishGame("昼休みの5分が終了！今回のサイクルを乗り切りました。");
+  }
+}
+
+function appendUserMessage(text, isAssist = false, targetWords = []) {
+  const div = document.createElement("div");
+  div.className = "msg user";
+
+  const mainText = document.createElement("span");
+  const displayText = isAssist ? `[英訳アシスト] ${text}` : text;
+  renderHighlightedText(mainText, displayText, targetWords);
+  div.appendChild(mainText);
+
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  return div;
+}
+
+function applyUserHighlights(msgEl, text, isAssist, targetWords) {
+  if (!msgEl) return;
+  const mainText = msgEl.querySelector("span");
+  if (!mainText) return;
+  const displayText = isAssist ? `[英訳アシスト] ${text}` : text;
+  renderHighlightedText(mainText, displayText, targetWords);
+}
+
+function appendAiMessage(text, translation = "", targetWords = []) {
+  const words = countWords(text);
+  const div = document.createElement("div");
+  div.className = "msg ai";
+  div.dataset.translated = "false";
+
+  const mainText = document.createElement("span");
+  renderHighlightedText(mainText, text, targetWords);
+  div.appendChild(mainText);
+
+  const hint = document.createElement("span");
+  hint.className = "dict-hint";
+  hint.textContent = `タップで和訳（辞書コスト: -${words}秒）`;
+  div.appendChild(hint);
+
+  div.addEventListener("click", async () => {
+    if (isFinished) return;
+    if (div.dataset.translated === "true") {
+      const trEl = div.querySelector(".translation");
+      if (trEl) trEl.hidden = !trEl.hidden;
+      return;
     }
 
-    function countWords(text) {
-      const matches = String(text || "").trim().match(/[A-Za-z0-9']+/g);
-      return matches ? matches.length : 0;
+    const cost = Math.max(1, words);
+    if (secondsLeft <= cost) {
+      feedbackEl.innerHTML = `<strong>辞書エラー：</strong> 残り時間が足りません（必要: ${cost}秒）。`;
+      return;
     }
 
-    function setMood(nextMood) {
-      mood = MOOD_ORDER.includes(nextMood) ? nextMood : "neutral";
-      moodEl.textContent = MOOD_MAP[mood];
-    }
-
-    function worsenMood() {
-      const idx = MOOD_ORDER.indexOf(mood);
-      const nextIdx = Math.min(MOOD_ORDER.length - 1, (idx === -1 ? 2 : idx) + 1);
-      setMood(MOOD_ORDER[nextIdx]);
-    }
-
-    function updateTimerDisplay() {
-      const m = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
-      const s = String(secondsLeft % 60).padStart(2, "0");
-      timerEl.textContent = `${m}:${s}`;
-    }
-
-    function consumeSeconds(sec, reasonText) {
-      if (isFinished) return;
-      secondsLeft = Math.max(0, secondsLeft - sec);
-      updateTimerDisplay();
-      if (reasonText) {
-        feedbackEl.innerHTML = reasonText;
-      }
-      if (secondsLeft <= 0) {
-        finishGame("昼休みの5分が終了！今回のサイクルを乗り切りました。");
-      }
-    }
-
-    function appendUserMessage(text, isAssist = false) {
-      const div = document.createElement("div");
-      div.className = "msg user";
-      div.textContent = isAssist ? `[英訳アシスト] ${text}` : text;
-      chatEl.appendChild(div);
-      chatEl.scrollTop = chatEl.scrollHeight;
-    }
-
-    function appendAiMessage(text, translation = "") {
-      const words = countWords(text);
-      const div = document.createElement("div");
-      div.className = "msg ai";
-      div.dataset.translated = "false";
-
-      const mainText = document.createElement("span");
-      mainText.textContent = text;
-      div.appendChild(mainText);
-
-      const hint = document.createElement("span");
-      hint.className = "dict-hint";
-      hint.textContent = `タップで和訳（辞書コスト: -${words}秒）`;
-      div.appendChild(hint);
-
-      div.addEventListener("click", async () => {
-        if (isFinished) return;
-        if (div.dataset.translated === "true") {
-          const trEl = div.querySelector(".translation");
-          if (trEl) trEl.hidden = !trEl.hidden;
-          return;
-        }
-
-        const cost = Math.max(1, words);
-        if (secondsLeft <= cost) {
-          feedbackEl.innerHTML = `<strong>辞書エラー：</strong> 残り時間が足りません（必要: ${cost}秒）。`;
-          return;
-        }
-
-        hint.textContent = "辞書を引いています...";
-        let ja = translation;
-        if (!ja) {
-          try {
-            const res = await fetch("/api/chat", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                mode: "chat",
-                message: `Translate this English sentence into natural, short Japanese only: "${text}"`,
-                history: [],
-                energy,
-                mood
-              })
-            });
-            const data = await res.json();
-            ja = data.translation || data.reply || "翻訳を取得できませんでした。";
-          } catch {
-            ja = "翻訳を取得できませんでした。";
-          }
-        }
-
-        const trEl = document.createElement("span");
-        trEl.className = "translation";
-        trEl.textContent = `和訳: ${ja}`;
-        div.appendChild(trEl);
-
-        div.dataset.translated = "true";
-        div.classList.add("translated");
-        hint.textContent = `辞書使用済み（-${cost}秒／再タップで表示切替）`;
-        consumeSeconds(cost, `<strong>辞書を使用（-${cost}秒）：</strong> ${words}語分の時間を使って和訳を表示しました。`);
-      });
-
-      chatEl.appendChild(div);
-      chatEl.scrollTop = chatEl.scrollHeight;
-    }
-
-    function renderHearts() {
-      const heartStr = "♥".repeat(energy) + "♡".repeat(MAX_ENERGY - energy);
-      energyTextEl.textContent = heartStr;
-      energyTextEl.setAttribute("aria-label", `エネルギー${MAX_ENERGY}のうち${energy}`);
-      energyTextEl.classList.remove("mid", "low");
-      if (energy <= 1) energyTextEl.classList.add("low");
-      else if (energy <= 3) energyTextEl.classList.add("mid");
-    }
-
-    function updateEnergy(delta) {
-      energy = Math.max(0, Math.min(MAX_ENERGY, energy + delta));
-      renderHearts();
-      if (energy <= 0 && !isFinished) {
-        finishGame("ゲームオーバー：生徒のエネルギーが切れてしまいました。");
-      }
-    }
-
-    function finishGame(message) {
-      isFinished = true;
-      pendingAssist = null;
-      assistBoxEl.hidden = true;
-      inputEl.disabled = true;
-      sendBtn.disabled = true;
-      const div = document.createElement("div");
-      div.className = "msg ai";
-      div.textContent = message;
-      chatEl.appendChild(div);
-      chatEl.scrollTop = chatEl.scrollHeight;
-    }
-
-    async function sendEnglishMessage(englishText, isAssist = false, assistPenaltySec = 0) {
-      isSending = true;
-      sendBtn.disabled = true;
-      appendUserMessage(englishText, isAssist);
-
-      if (isAssist && assistPenaltySec > 0) {
-        consumeSeconds(assistPenaltySec);
-        worsenMood();
-        updateEnergy(-1);
-        if (isFinished) {
-          isSending = false;
-          return;
-        }
-      }
-
+    hint.textContent = "辞書を引いています...";
+    let ja = translation;
+    if (!ja) {
       try {
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             mode: "chat",
-            message: englishText,
-            history,
+            message: `Translate this English sentence into natural, short Japanese only: "${text}"`,
+            history: [],
             energy,
             mood
           })
         });
         const data = await res.json();
-        if (!res.ok || data.error) {
-          throw new Error(data.error || `HTTP ${res.status}`);
-        }
-
-        history.push({ role: "user", text: englishText });
-        history.push({ role: "model", text: data.reply });
-
-        appendAiMessage(data.reply, data.translation);
-        setMood(data.mood || mood);
-
-        const delta = Number(data.energyDelta) || 0;
-        const deltaClass = delta > 0 ? "delta-pos" : delta < 0 ? "delta-neg" : "";
-        const deltaSign = delta > 0 ? `+${delta}` : `${delta}`;
-        const wordNote = data.highlightWord ? `（注目語: ${data.highlightWord}）` : "";
-        const assistNote = isAssist ? ` [英訳コスト: -${assistPenaltySec}秒 / ♥-1 / 機嫌ダウン]` : "";
-
-        feedbackEl.innerHTML =
-          `<strong>判定 <span class="${deltaClass}">${deltaSign}</span> ${wordNote}${assistNote}：</strong>` +
-          `${data.feedback || "文法の確認を続けましょう。"}`;
-
-        updateEnergy(delta);
-      } catch (err) {
-        finishGame(`通信エラー: ${err.message}`);
-      } finally {
-        isSending = false;
-        if (!isFinished) sendBtn.disabled = false;
+        ja = data.translation || data.reply || "翻訳を取得できませんでした。";
+      } catch {
+        ja = "翻訳を取得できませんでした。";
       }
     }
 
-    function resetGame() {
-      secondsLeft = INITIAL_SECONDS;
-      energy = MAX_ENERGY;
-      mood = "guarded";
-      history = [];
-      pendingAssist = null;
-      isFinished = false;
+    const trEl = document.createElement("span");
+    trEl.className = "translation";
+    trEl.textContent = `和訳: ${ja}`;
+    div.appendChild(trEl);
+
+    div.dataset.translated = "true";
+    div.classList.add("translated");
+    hint.textContent = `辞書使用済み（-${cost}秒／再タップで表示切替）`;
+    consumeSeconds(
+      cost,
+      `<strong>辞書を使用（-${cost}秒）：</strong> ${words}語分の時間を使って和訳を表示しました。`
+    );
+  });
+
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+function renderHearts() {
+  const heartStr = "♥".repeat(energy) + "♡".repeat(MAX_ENERGY - energy);
+  energyTextEl.textContent = heartStr;
+  energyTextEl.setAttribute("aria-label", `エネルギー${MAX_ENERGY}のうち${energy}`);
+  energyTextEl.classList.remove("mid", "low");
+  if (energy <= 1) energyTextEl.classList.add("low");
+  else if (energy <= 3) energyTextEl.classList.add("mid");
+}
+
+function updateEnergy(delta) {
+  energy = Math.max(0, Math.min(MAX_ENERGY, energy + delta));
+  renderHearts();
+  if (energy <= 0 && !isFinished) {
+    finishGame("ゲームオーバー：生徒のエネルギーが切れてしまいました。");
+  }
+}
+
+function finishGame(message) {
+  isFinished = true;
+  pendingAssist = null;
+  assistBoxEl.hidden = true;
+  inputEl.disabled = true;
+  sendBtn.disabled = true;
+  const div = document.createElement("div");
+  div.className = "msg ai";
+  div.textContent = message;
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+async function sendEnglishMessage(englishText, isAssist = false, assistPenaltySec = 0) {
+  isSending = true;
+  sendBtn.disabled = true;
+  const userMsgEl = appendUserMessage(englishText, isAssist);
+
+  if (isAssist && assistPenaltySec > 0) {
+    consumeSeconds(assistPenaltySec);
+    worsenMood();
+    updateEnergy(-1);
+    if (isFinished) {
       isSending = false;
-      assistBoxEl.hidden = true;
-      inputEl.disabled = false;
-      sendBtn.disabled = false;
-      inputEl.value = "";
-      chatEl.innerHTML = "";
-      setMood("guarded");
-      feedbackEl.innerHTML = "<strong>受験英語メモ：</strong> ターゲット1200級の語彙や理由を足すと +1、ミスや `OK.` だけだと -1。";
-      updateEnergy(0);
-      updateTimerDisplay();
+      return;
+    }
+  }
 
-      const opening = "Hi, Sensei. Why are you here?";
-      const openingJa = "あ、先生。なんでここにいるの？";
-      appendAiMessage(opening, openingJa);
-      history.push({ role: "model", text: opening });
+  try {
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: "chat",
+        message: englishText,
+        history,
+        energy,
+        mood
+      })
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      throw new Error(data.error || `HTTP ${res.status}`);
     }
 
-    setInterval(() => {
-      if (isFinished) return;
-      consumeSeconds(1);
-    }, 1000);
+    history.push({ role: "user", text: englishText });
+    history.push({ role: "model", text: data.reply });
 
-    formEl.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (isFinished || isSending) return;
-      const text = inputEl.value.trim();
-      if (!text) return;
+    applyUserHighlights(userMsgEl, englishText, isAssist, data.targetWordsInUser || []);
+    appendAiMessage(data.reply, data.translation, data.targetWordsInReply || []);
+    setMood(data.mood || mood);
 
-      if (!hasJapanese(text)) {
-        inputEl.value = "";
-        await sendEnglishMessage(text, false, 0);
-        return;
-      }
+    const delta = Number(data.energyDelta) || 0;
+    const deltaClass = delta > 0 ? "delta-pos" : delta < 0 ? "delta-neg" : "";
+    const deltaSign = delta > 0 ? `+${delta}` : `${delta}`;
+    const wordNote = data.highlightWord ? `（注目語: ${data.highlightWord}）` : "";
+    const assistNote = isAssist
+      ? ` [英訳コスト: -${assistPenaltySec}秒 / ♥-1 / 機嫌ダウン]`
+      : "";
 
-      isSending = true;
-      sendBtn.disabled = true;
-      assistBoxEl.hidden = true;
-      assistTextEl.textContent = "日本語を英語に変換中...";
-      assistBoxEl.hidden = false;
+    feedbackEl.innerHTML =
+      `<strong>あなたの英文への判定 <span class="${deltaClass}">${deltaSign}</span> ${wordNote}${assistNote}：</strong>` +
+      `${data.feedback || "文法の確認を続けましょう。"}`;
 
-      try {
-        const res = await fetch("/api/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ mode: "translate", message: text })
-        });
-        const data = await res.json();
-        if (!res.ok || data.error || !data.english) {
-          throw new Error(data.error || "英訳に失敗しました");
-        }
+    updateEnergy(delta);
+  } catch (err) {
+    const isTemporary = /high demand|overloaded|unavailable|429|503/i.test(err.message);
+    feedbackEl.innerHTML = isTemporary
+      ? `<strong>混雑中：</strong> 少し時間を置いてから再送してください。（${err.message}）`
+      : `<strong>通信エラー：</strong> ${err.message}`;
+  } finally {
+    isSending = false;
+    if (!isFinished) sendBtn.disabled = false;
+  }
+}
 
-        const words = Math.max(1, Number(data.words) || countWords(data.english));
-        const penaltySec = words * 2;
-        pendingAssist = { english: data.english, penaltySec };
+function resetGame() {
+  secondsLeft = INITIAL_SECONDS;
+  energy = MAX_ENERGY;
+  mood = "guarded";
+  history = [];
+  pendingAssist = null;
+  isFinished = false;
+  isSending = false;
+  assistBoxEl.hidden = true;
+  inputEl.disabled = false;
+  sendBtn.disabled = false;
+  inputEl.value = "";
+  chatEl.innerHTML = "";
+  setMood("guarded");
+  feedbackEl.innerHTML =
+    "<strong>受験英語メモ：</strong> あなたの英文を判定します。ターゲット1200級の語彙や理由を足すと +1、ミスや `OK.` だけだと -1。";
+  updateEnergy(0);
+  updateTimerDisplay();
 
-        assistTextEl.innerHTML =
-          `<strong>英訳案：</strong> ${data.english}（${words}語）<br>` +
-          `<strong>ペナルティ：</strong> -${penaltySec}秒 / ♥-1 / 相手の機嫌が1段階悪化`;
-        assistBoxEl.hidden = false;
-      } catch (err) {
-        assistTextEl.textContent = `英訳エラー: ${err.message}`;
-      } finally {
-        isSending = false;
-        if (!isFinished) sendBtn.disabled = false;
-      }
+  const opening = "Hi, Sensei. Why are you here?";
+  const openingJa = "あ、先生。なんでここにいるの？";
+  appendAiMessage(opening, openingJa, []);
+  history.push({ role: "model", text: opening });
+}
+
+setInterval(() => {
+  if (isFinished) return;
+  consumeSeconds(1);
+}, 1000);
+
+formEl.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (isFinished || isSending) return;
+  const text = inputEl.value.trim();
+  if (!text) return;
+
+  if (!hasJapanese(text)) {
+    inputEl.value = "";
+    await sendEnglishMessage(text, false, 0);
+    return;
+  }
+
+  isSending = true;
+  sendBtn.disabled = true;
+  assistBoxEl.hidden = true;
+  assistTextEl.textContent = "日本語を英語に変換中...";
+  assistBoxEl.hidden = false;
+
+  try {
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "translate", message: text })
     });
+    const data = await res.json();
+    if (!res.ok || data.error || !data.english) {
+      throw new Error(data.error || "英訳に失敗しました");
+    }
 
-    confirmAssistBtn.addEventListener("click", async () => {
-      if (!pendingAssist || isFinished || isSending) return;
-      const { english, penaltySec } = pendingAssist;
-      pendingAssist = null;
-      assistBoxEl.hidden = true;
-      inputEl.value = "";
-      await sendEnglishMessage(english, true, penaltySec);
-    });
+    const words = Math.max(1, Number(data.words) || countWords(data.english));
+    const penaltySec = words * 2;
+    pendingAssist = { english: data.english, penaltySec };
 
-    cancelAssistBtn.addEventListener("click", () => {
-      pendingAssist = null;
-      assistBoxEl.hidden = true;
-      inputEl.focus();
-    });
+    assistTextEl.innerHTML =
+      `<strong>英訳案：</strong> ${data.english}（${words}語）<br>` +
+      `<strong>ペナルティ：</strong> -${penaltySec}秒 / ♥-1 / 相手の機嫌が1段階悪化`;
+    assistBoxEl.hidden = false;
+  } catch (err) {
+    assistTextEl.textContent = `英訳エラー: ${err.message}`;
+  } finally {
+    isSending = false;
+    if (!isFinished) sendBtn.disabled = false;
+  }
+});
 
-    resetBtn.addEventListener("click", resetGame);
-    resetGame();
-  </script>
-</body>
-</html>
+confirmAssistBtn.addEventListener("click", async () => {
+  if (!pendingAssist || isFinished || isSending) return;
+  const { english, penaltySec } = pendingAssist;
+  pendingAssist = null;
+  assistBoxEl.hidden = true;
+  inputEl.value = "";
+  await sendEnglishMessage(english, true, penaltySec);
+});
+
+cancelAssistBtn.addEventListener("click", () => {
+  pendingAssist = null;
+  assistBoxEl.hidden = true;
+  inputEl.focus();
+});
+
+resetBtn.addEventListener("click", resetGame);
+resetGame();
