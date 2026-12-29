@@ -1,66 +1,313 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>AI英会話</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>昼休みの5分間 - 英語ゲーム（1サイクル版）</title>
   <style>
-    body { font-family: sans-serif; max-width: 640px; margin: 24px auto; padding: 0 16px; }
-    #log { border: 1px solid #ccc; border-radius: 8px; height: 60vh; overflow-y: auto; padding: 12px; }
-    .msg { margin: 8px 0; padding: 8px 12px; border-radius: 8px; line-height: 1.4; }
-    .user { background: #e6f0ff; text-align: right; }
-    .ai { background: #f2f2f2; }
-    form { display: flex; gap: 8px; margin-top: 12px; }
-    input { flex: 1; padding: 10px; font-size: 16px; }
-    button { padding: 10px 16px; font-size: 16px; }
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --good: #16a34a;
+      --bad: #dc2626;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+    .app {
+      width: 100%;
+      max-width: 720px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .hud {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 12px;
+      align-items: center;
+    }
+    .bar-wrap {
+      background: #e5e7eb;
+      border-radius: 999px;
+      height: 14px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--good);
+      transition: width 0.35s ease, background-color 0.35s ease;
+    }
+    .timer {
+      font-variant-numeric: tabular-nums;
+      font-size: 1.25rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: #eff6ff;
+      color: var(--accent);
+    }
+    .btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn.secondary {
+      background: #e5e7eb;
+      color: var(--text);
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .chat {
+      height: 340px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #fafafa;
+    }
+    .msg {
+      max-width: 82%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+    .msg.ai {
+      align-self: flex-start;
+      background: #fff;
+      border: 1px solid var(--border);
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--accent);
+      color: #fff;
+    }
+    .feedback {
+      border-left: 4px solid var(--accent);
+      background: #f8fafc;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+    .delta-pos { color: var(--good); font-weight: 700; }
+    .delta-neg { color: var(--bad); font-weight: 700; }
+    .composer {
+      display: flex;
+      gap: 8px;
+    }
+    input[type="text"] {
+      flex: 1;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 1rem;
+    }
+    .meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
   </style>
 </head>
 <body>
-  <h1>AI英会話</h1>
-  <div id="log"></div>
-  <form id="form">
-    <input id="input" type="text" placeholder="Type in English..." autocomplete="off" required />
-    <button type="submit" id="btn">送信</button>
-  </form>
-  <script>
-    const log = document.getElementById("log");
-    const form = document.getElementById("form");
-    const input = document.getElementById("input");
-    const btn = document.getElementById("btn");
+  <div class="app">
+    <div class="meta">
+      <span><strong>昼休みの5分間（1サイクル）</strong>｜英語が苦手な教員 × 不登校の外国人生徒</span>
+      <span id="moodLabel">気分: 警戒中</span>
+    </div>
 
-    function addMsg(text, cls) {
+    <div class="hud">
+      <div>
+        <div class="meta">
+          <span>生徒のエネルギー</span>
+          <span id="energyText">100 / 100</span>
+        </div>
+        <div class="bar-wrap">
+          <div id="energyBar" class="bar-fill"></div>
+        </div>
+      </div>
+      <div id="timer" class="timer">05:00</div>
+      <button id="resetBtn" class="btn secondary" type="button">やり直す</button>
+    </div>
+
+    <div id="chat" class="chat"></div>
+
+    <div id="feedbackBox" class="feedback">
+      <strong>受験英語メモ：</strong> 攻めた単語や理由を添えると加点、`Yes.` だけやスペル・文法ミスで減点されます。
+    </div>
+
+    <form id="form" class="composer">
+      <input id="input" type="text" placeholder="英語で話しかけてみよう（例: I appreciate you coming today.）" autocomplete="off" required />
+      <button id="sendBtn" class="btn" type="submit">送信</button>
+    </form>
+  </div>
+
+  <script>
+    const INITIAL_SECONDS = 300;
+    let secondsLeft = INITIAL_SECONDS;
+    let energy = 100;
+    let history = [];
+    let isFinished = false;
+    let isSending = false;
+
+    const chatEl = document.getElementById("chat");
+    const formEl = document.getElementById("form");
+    const inputEl = document.getElementById("input");
+    const sendBtn = document.getElementById("sendBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const timerEl = document.getElementById("timer");
+    const energyTextEl = document.getElementById("energyText");
+    const energyBarEl = document.getElementById("energyBar");
+    const feedbackEl = document.getElementById("feedbackBox");
+    const moodEl = document.getElementById("moodLabel");
+
+    const MOOD_MAP = {
+      happy: "気分: 少し笑顔",
+      neutral: "気分: 落ち着いている",
+      guarded: "気分: 警戒中",
+      tired: "気分: 限界に近い"
+    };
+
+    function appendMessage(role, text) {
       const div = document.createElement("div");
-      div.className = `msg ${cls}`;
+      div.className = `msg ${role === "user" ? "user" : "ai"}`;
       div.textContent = text;
-      log.appendChild(div);
-      log.scrollTop = log.scrollHeight;
+      chatEl.appendChild(div);
+      chatEl.scrollTop = chatEl.scrollHeight;
     }
 
-    addMsg("Hi! What did you do today?", "ai");
+    function updateEnergy(delta) {
+      energy = Math.max(0, Math.min(100, energy + delta));
+      energyTextEl.textContent = `${energy} / 100`;
+      energyBarEl.style.width = `${energy}%`;
+      if (energy >= 60) energyBarEl.style.backgroundColor = "#16a34a";
+      else if (energy >= 30) energyBarEl.style.backgroundColor = "#d97706";
+      else energyBarEl.style.backgroundColor = "#dc2626";
 
-    form.addEventListener("submit", async (e) => {
+      if (energy <= 0 && !isFinished) {
+        finishGame("ゲームオーバー：生徒のエネルギーが切れてしまいました。");
+      }
+    }
+
+    function updateTimerDisplay() {
+      const m = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
+      const s = String(secondsLeft % 60).padStart(2, "0");
+      timerEl.textContent = `${m}:${s}`;
+    }
+
+    function finishGame(message) {
+      isFinished = true;
+      inputEl.disabled = true;
+      sendBtn.disabled = true;
+      appendMessage("ai", message);
+    }
+
+    function resetGame() {
+      secondsLeft = INITIAL_SECONDS;
+      energy = 100;
+      history = [];
+      isFinished = false;
+      isSending = false;
+      inputEl.disabled = false;
+      sendBtn.disabled = false;
+      chatEl.innerHTML = "";
+      moodEl.textContent = MOOD_MAP.guarded;
+      feedbackEl.innerHTML = "<strong>受験英語メモ：</strong> 攻めた単語や理由を添えると加点、`Yes.` だけやスペル・文法ミスで減点されます。";
+      updateEnergy(0);
+      updateTimerDisplay();
+      const opening = "Oh... hi, Sensei. You didn't have to come to the empty classroom. Why are you here?";
+      appendMessage("ai", opening);
+      history.push({ role: "model", text: opening });
+    }
+
+    setInterval(() => {
+      if (isFinished) return;
+      secondsLeft -= 1;
+      if (secondsLeft <= 0) {
+        secondsLeft = 0;
+        updateTimerDisplay();
+        finishGame("昼休みの5分が終了！今回のサイクルを乗り切りました。");
+        return;
+      }
+      updateTimerDisplay();
+    }, 1000);
+
+    formEl.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const text = input.value.trim();
+      if (isFinished || isSending) return;
+      const text = inputEl.value.trim();
       if (!text) return;
-      addMsg(text, "user");
-      input.value = "";
-      btn.disabled = true;
+
+      isSending = true;
+      sendBtn.disabled = true;
+      appendMessage("user", text);
+      inputEl.value = "";
 
       try {
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: text })
+          body: JSON.stringify({ message: text, history, energy })
         });
         const data = await res.json();
-        addMsg(data.reply || "Error: " + (data.error || "Unknown error"), "ai");
+        if (!res.ok || data.error) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+
+        history.push({ role: "user", text });
+        history.push({ role: "model", text: data.reply });
+
+        appendMessage("ai", data.reply);
+        moodEl.textContent = MOOD_MAP[data.mood] || "気分: 変化中";
+
+        const delta = Number(data.energyDelta) || 0;
+        const deltaClass = delta >= 0 ? "delta-pos" : "delta-neg";
+        const deltaSign = delta >= 0 ? `+${delta}` : `${delta}`;
+        const wordNote = data.highlightWord ? `（注目語: ${data.highlightWord}）` : "";
+
+        feedbackEl.innerHTML =
+          `<strong>判定 <span class="${deltaClass}">${deltaSign}</span> ${wordNote}：</strong>` +
+          `${data.feedback || "文法の確認を続けましょう。"}`;
+
+        updateEnergy(delta);
       } catch (err) {
-        addMsg("通信エラーが起きました。", "ai");
+        appendMessage("ai", `通信エラー: ${err.message}`);
       } finally {
-        btn.disabled = false;
-        input.focus();
+        isSending = false;
+        if (!isFinished) sendBtn.disabled = false;
       }
     });
+
+    resetBtn.addEventListener("click", resetGame);
+    resetGame();
   </script>
 </body>
 </html>
