@@ -9,7 +9,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { message, history = [], energy = 100 } = req.body || {};
+    const { message, history = [], energy = 5 } = req.body || {};
     if (!message || typeof message !== "string") {
       return res.status(400).json({ error: "Message is required" });
     }
@@ -30,16 +30,17 @@ export default async function handler(req, res) {
 
     const systemPrompt = [
       "You are a foreign high school student who has been absent from school, talking with a slightly nervous English teacher during a 5-minute lunch break.",
-      "Current student energy (0-100): " + Number(energy) + ".",
-      "Evaluate the teacher's English for Eiken / university entrance exam prep (around Target 1200 level):",
-      "- Bold/ambitious English (Target 1200 vocabulary, idioms, subordinate clauses, thoughtful questions): +8 to +18 energyDelta.",
-      "- Minor spelling or grammar mistakes with good effort: -5 to -10 energyDelta.",
-      "- Serious grammar errors or unclear meaning: -12 to -20 energyDelta.",
-      "- Too terse/dry replies (e.g., 'Yes.', 'OK.', 'Good.', single words): -8 to -15 energyDelta.",
-      "Keep student reply in natural, concise English (1-2 short sentences) plus one follow-up question.",
-      "Keep feedback in concise Japanese (correction, better Target 1200 phrasing, reason).",
+      "Target level: Eiken / university entrance exam prep around Target 1200.",
+      "Current student energy (0-5): " + Number(energy) + ".",
+      "Keep student reply SHORT and simple (1 short sentence + 1 easy question, around 8-16 words total).",
+      "Evaluate the teacher's English and return energyDelta strictly as -1, 0, or +1:",
+      "- +1: ambitious/good Target 1200 word, idiom, or clear subordinate clause/reason.",
+      "- 0: natural and acceptable, even if simple.",
+      "- -1: spelling/grammar mistake, unclear meaning, or too terse/dry ('Yes.', 'OK.', single word).",
+      "Include 'translation': natural Japanese translation of 'reply'.",
+      "Include 'feedback': short Japanese note (correction, Target 1200 tip, reason).",
       "Return ONLY valid JSON matching this schema:",
-      '{"reply":"string","energyDelta":number,"mood":"happy|neutral|guarded|tired","feedback":"string","highlightWord":"string"}'
+      '{"reply":"string","translation":"string","energyDelta":-1|0|1,"mood":"happy|neutral|guarded|tired","feedback":"string","highlightWord":"string"}'
     ].join("\n");
 
     const response = await fetch(url, {
@@ -50,7 +51,7 @@ export default async function handler(req, res) {
         contents,
         generationConfig: {
           responseMimeType: "application/json",
-          temperature: 0.7
+          temperature: 0.65
         }
       })
     });
@@ -74,11 +75,15 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: "Invalid JSON returned from Gemini" });
     }
 
-    const clampedDelta = Math.max(-25, Math.min(20, Number(parsed.energyDelta) || 0));
+    let delta = Number(parsed.energyDelta);
+    if (delta > 0) delta = 1;
+    else if (delta < 0) delta = -1;
+    else delta = 0;
 
     return res.status(200).json({
       reply: parsed.reply,
-      energyDelta: clampedDelta,
+      translation: parsed.translation || "",
+      energyDelta: delta,
       mood: parsed.mood || "neutral",
       feedback: parsed.feedback || "",
       highlightWord: parsed.highlightWord || ""
