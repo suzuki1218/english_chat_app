@@ -40,6 +40,41 @@ export default async function handler(req, res) {
     }
   }
 
+  async function callGeminiWithRetry(url, payload, maxRetries) {
+    var limit = typeof maxRetries === "number" ? maxRetries : 2;
+    var lastRes = null;
+    var lastRaw = "";
+    var lastData = null;
+
+    for (var attempt = 0; attempt <= limit; attempt++) {
+      var response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      var rawText = await response.text();
+      var data = parseJsonLoose(rawText);
+
+      lastRes = response;
+      lastRaw = rawText;
+      lastData = data;
+
+      var errMsg = (data && data.error && data.error.message) || "";
+      var retryable =
+        response.status === 429 ||
+        response.status === 503 ||
+        /high demand|overloaded|unavailable|rate limit|quota/i.test(errMsg);
+
+      if (!retryable || attempt === limit) {
+        return { response: lastRes, rawText: lastRaw, data: lastData };
+      }
+
+      await new Promise(function (resolve) {
+        setTimeout(resolve, 500 * (attempt + 1) + Math.floor(Math.random() * 250));
+      });
+    }
+  }
+
   try {
     var body = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {});
     var mode = body.mode || "chat";
@@ -61,10 +96,9 @@ export default async function handler(req, res) {
       encodeURIComponent(apiKey);
 
     if (mode === "translate") {
-      var tRes = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      var tOut = await callGeminiWithRetry(
+        url,
+        {
           contents: [
             {
               role: "user",
@@ -78,16 +112,17 @@ export default async function handler(req, res) {
             }
           ],
           generationConfig: { responseMimeType: "application/json", temperature: 0.35 }
-        })
-      });
-      var tRaw = await tRes.text();
-      var tData = parseJsonLoose(tRaw);
-      if (!tRes.ok || (tData && tData.error)) {
-        return res.status(tRes.status || 500).json({
-          error: "Gemini Error: " + ((tData && tData.error && tData.error.message) || tRaw.slice(0, 180))
+        },
+        1
+      );
+      if (!tOut.response.ok || (tOut.data && tOut.data.error)) {
+        return res.status(tOut.response.status || 500).json({
+          error:
+            "Gemini Error: " +
+            ((tOut.data && tOut.data.error && tOut.data.error.message) || tOut.rawText.slice(0, 180))
         });
       }
-      var tParsed = parseJsonLoose(extractText(tData));
+      var tParsed = parseJsonLoose(extractText(tOut.data));
       return res.status(200).json({
         english: (tParsed && tParsed.english) || message,
         japanese: (tParsed && tParsed.japanese) || ""
@@ -118,25 +153,25 @@ export default async function handler(req, res) {
       'Return ONLY JSON: {"reply":"string","replyJa":"string","userJa":"string","energyDelta":-1|0|1,"feedback":"string","targetWordsInReply":["string"],"targetWordsInUser":["string"]}'
     ].join("\n");
 
-    var response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    var out = await callGeminiWithRetry(
+      url,
+      {
         system_instruction: { parts: [{ text: systemPrompt }] },
         contents: contents,
         generationConfig: { responseMimeType: "application/json", temperature: 0.65 }
-      })
-    });
+      },
+      2
+    );
 
-    var rawText = await response.text();
-    var data = parseJsonLoose(rawText);
-    if (!response.ok || (data && data.error)) {
-      return res.status(response.status || 500).json({
-        error: "Gemini Error: " + ((data && data.error && data.error.message) || rawText.slice(0, 180))
+    if (!out.response.ok || (out.data && out.data.error)) {
+      return res.status(out.response.status || 500).json({
+        error:
+          "Gemini Error: " +
+          ((out.data && out.data.error && out.data.error.message) || out.rawText.slice(0, 180))
       });
     }
 
-    var outText = extractText(data);
+    var outText = extractText(out.data);
     var parsed = parseJsonLoose(outText);
     var reply = (parsed && parsed.reply) || outText.slice(0, 180) || "Okay.";
     var delta = Number(parsed && parsed.energyDelta);
