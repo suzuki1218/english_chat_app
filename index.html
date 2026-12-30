@@ -219,6 +219,8 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+      max-height: 440px;
+      overflow-y: auto;
     }
     .review-header {
       display: flex;
@@ -227,6 +229,14 @@
       gap: 8px;
       flex-wrap: wrap;
       font-weight: 800;
+    }
+    .review-day-title {
+      margin-top: 6px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--leaf-dark);
+      border-bottom: 2px dashed var(--cream-border);
+      padding-bottom: 3px;
     }
     .review-item {
       background: #fffdf7;
@@ -297,7 +307,7 @@
       <div class="stats">
         <span id="statusBadge" class="status-badge">1/5turns</span>
         <span id="hearts" class="hearts">♥♥♥♥♥</span>
-        <button id="reviewBtn" class="btn secondary" type="button">今日の復習</button>
+        <button id="reviewBtn" class="btn secondary" type="button" hidden>週間リザルト</button>
         <button id="nextDayBtn" class="btn secondary" type="button" hidden>次の日へ</button>
         <button id="resetBtn" class="btn secondary" type="button">最初から</button>
       </div>
@@ -343,7 +353,7 @@
 
     <section id="reviewPanel" class="review-panel" hidden>
       <div class="review-header">
-        <span id="reviewTitle">今日の英語＆和訳一覧（青字＝高校レベル語彙）</span>
+        <span id="reviewTitle">5日目リザルト：英語＆全和訳一覧（青字＝高校レベル語彙）</span>
         <button id="closeReviewBtn" class="btn secondary" type="button">閉じる</button>
       </div>
       <div id="reviewList"></div>
@@ -384,6 +394,8 @@
 
     var dayIndex = 0;
     var completedDays = {};
+    var weeklyLogs = [];
+    var weekFinished = false;
     var energy = INITIAL_ENERGY;
     var currentTurn = 1;
     var chatHistory = [];
@@ -418,6 +430,15 @@
 
     function escapeRegExp(str) {
       return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    async function readJsonSafe(res) {
+      var raw = await res.text();
+      try {
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return { error: raw.slice(0, 200) || ("HTTP " + res.status) };
+      }
     }
 
     function buildWordList(baseWords, extraWords) {
@@ -465,37 +486,49 @@
       }
     }
 
-    function renderReviewList() {
-      reviewTitleEl.textContent = "[" + DAYS[dayIndex] + "] 英語＆和訳一覧（青字＝高校レベル語彙）";
+    function renderWeeklyResultList() {
+      var allDays = weeklyLogs.slice();
+      if (sessionLogs.length > 0 && !allDays.some(function (d) { return d.day === DAYS[dayIndex]; })) {
+        allDays.push({ day: DAYS[dayIndex], entries: sessionLogs.slice() });
+      }
+      reviewTitleEl.textContent = "5日目リザルト：英語＆全和訳一覧（青字＝高校レベル語彙）";
       reviewListEl.innerHTML = "";
-      if (sessionLogs.length === 0) {
+      if (allDays.length === 0) {
         var empty = document.createElement("div");
         empty.className = "review-item";
-        empty.textContent = "まだ会話ログがありません。";
+        empty.textContent = "会話ログがありません。";
         reviewListEl.appendChild(empty);
         return;
       }
-      for (var i = 0; i < sessionLogs.length; i++) {
-        var entry = sessionLogs[i];
-        var item = document.createElement("div");
-        item.className = "review-item";
+      for (var d = 0; d < allDays.length; d++) {
+        var dayBlock = allDays[d];
+        var dayHeading = document.createElement("div");
+        dayHeading.className = "review-day-title";
+        dayHeading.textContent = "[" + dayBlock.day + "]";
+        reviewListEl.appendChild(dayHeading);
 
-        var who = document.createElement("div");
-        who.className = "review-who";
-        who.textContent = entry.speaker;
-        item.appendChild(who);
+        for (var i = 0; i < dayBlock.entries.length; i++) {
+          var entry = dayBlock.entries[i];
+          var item = document.createElement("div");
+          item.className = "review-item";
 
-        var en = document.createElement("div");
-        renderHighlighted(en, entry.en, HS_LEVEL_WORDS, "hs-word");
-        item.appendChild(en);
+          var who = document.createElement("div");
+          who.className = "review-who";
+          who.textContent = entry.speaker;
+          item.appendChild(who);
 
-        if (entry.ja) {
-          var ja = document.createElement("div");
-          ja.className = "review-ja";
-          ja.textContent = entry.ja;
-          item.appendChild(ja);
+          var en = document.createElement("div");
+          renderHighlighted(en, entry.en, HS_LEVEL_WORDS, "hs-word");
+          item.appendChild(en);
+
+          if (entry.ja) {
+            var ja = document.createElement("div");
+            ja.className = "review-ja";
+            ja.textContent = entry.ja;
+            item.appendChild(ja);
+          }
+          reviewListEl.appendChild(item);
         }
-        reviewListEl.appendChild(item);
       }
     }
 
@@ -546,18 +579,39 @@
         else empty += "♡";
       }
       heartsEl.textContent = filled + empty;
+      reviewBtn.hidden = !weekFinished;
+    }
+
+    function saveCurrentDayLogs() {
+      var dayKey = DAYS[dayIndex];
+      var filtered = weeklyLogs.filter(function (d) { return d.day !== dayKey; });
+      filtered.push({ day: dayKey, entries: sessionLogs.slice() });
+      weeklyLogs = filtered;
     }
 
     function endDay(message, cleared) {
       isDayOver = true;
       inputEl.disabled = true;
       sendBtn.disabled = true;
-      if (cleared) completedDays[dayIndex] = true;
+      saveCurrentDayLogs();
+
+      var isFinalDay = dayIndex === DAYS.length - 1;
+      if (cleared) {
+        completedDays[dayIndex] = true;
+        if (isFinalDay) {
+          weekFinished = true;
+          renderHud();
+          renderWeeklyResultList();
+          reviewPanelEl.hidden = false;
+          feedbackEl.innerHTML = "<strong>週間リザルト：</strong> " + message;
+          return;
+        }
+      }
+
       renderHud();
-      renderReviewList();
-      reviewPanelEl.hidden = false;
+      reviewPanelEl.hidden = true;
       feedbackEl.innerHTML = "<strong>結果：</strong> " + message;
-      if (cleared && dayIndex < DAYS.length - 1) {
+      if (cleared && !isFinalDay) {
         nextDayBtn.hidden = false;
       }
     }
@@ -600,7 +654,7 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mode: "translate", message: text })
       });
-      var data = await res.json();
+      var data = await readJsonSafe(res);
       if (!res.ok || data.error) {
         throw new Error(data.error || "和訳に失敗しました");
       }
@@ -622,14 +676,14 @@
           body: JSON.stringify({
             mode: "chat",
             message: englishText,
-            history: chatHistory,
+            history: chatHistory.slice(-4),
             energy: energy,
             maxEnergy: MAX_ENERGY,
             day: DAYS[dayIndex],
             turn: currentTurn
           })
         });
-        var data = await res.json();
+        var data = await readJsonSafe(res);
         if (!res.ok || data.error) {
           throw new Error(data.error || "HTTP " + res.status);
         }
@@ -672,7 +726,10 @@
 
         if (currentTurn >= MAX_TURNS) {
           renderHud();
-          endDay(DAYS[dayIndex] + " の5ターン完了！今日の復習一覧を開いています。", true);
+          var doneMsg = dayIndex === DAYS.length - 1
+            ? "5日間すべて完了！週間リザルトを表示しています。"
+            : DAYS[dayIndex] + " の5ターン完了！「次の日へ」で進めます。";
+          endDay(doneMsg, true);
           return;
         }
 
@@ -729,7 +786,7 @@
     });
 
     reviewBtn.addEventListener("click", function () {
-      renderReviewList();
+      renderWeeklyResultList();
       reviewPanelEl.hidden = !reviewPanelEl.hidden;
     });
 
@@ -743,6 +800,8 @@
 
     resetBtn.addEventListener("click", function () {
       completedDays = {};
+      weeklyLogs = [];
+      weekFinished = false;
       startDay(0);
     });
 
