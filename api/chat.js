@@ -10,33 +10,154 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: "GEMINI_API_KEY is not set" });
   }
 
+  function extractText(data) {
+    var parts =
+      data &&
+      data.candidates &&
+      data.candidates[0] &&
+      data.candidates[0].content &&
+      data.candidates[0].content.parts;
+    if (!Array.isArray(parts)) return "";
+    return parts
+      .map(function (p) { return (p && p.text) || ""; })
+      .join("")
+      .trim();
+  }
+
+  function parseJsonLoose(text) {
+    if (!text) return null;
+    try {
+      return JSON.parse(text);
+    } catch (e) {
+      var cleaned = text.replace(/```json|```/gi, "").trim();
+      var match = cleaned.match(/\{[\s\S]*\}/);
+      if (!match) return null;
+      try {
+        return JSON.parse(match[0]);
+      } catch (e2) {
+        return null;
+      }
+    }
+  }
+
   try {
-    const body = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {});
-    const message = typeof body.message === "string" ? body.message.trim() : "";
+    var body = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {});
+    var mode = body.mode || "chat";
+    var message = typeof body.message === "string" ? body.message.trim() : "";
     if (!message) {
       return res.status(400).json({ error: "Message is required" });
     }
 
-    const url =
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" +
+    var envModel = String(process.env.GEMINI_MODEL || "").trim();
+    var model =
+      !envModel || envModel === "gemini-2.5-flash-lite"
+        ? "gemini-3.5-flash-lite"
+        : envModel;
+
+    var url =
+      "https://generativelanguage.googleapis.com/v1beta/models/" +
+      encodeURIComponent(model) +
+      ":generateContent?key=" +
       encodeURIComponent(apiKey);
 
-    const response = await fetch(url, {
+    if (mode === "translate") {
+      var tRes = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [
+            {
+              role: "user",
+              parts: [
+                {
+                  text:
+                    'Translate for high school English study. Return ONLY JSON {"english":"...","japanese":"..."}: ' +
+                    message.slice(0, 300)
+                }
+              ]
+            }
+          ],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.35 }
+        })
+      });
+      var tRaw = await tRes.text();
+      var tData = parseJsonLoose(tRaw);
+      if (!tRes.ok || (tData && tData.error)) {
+        return res.status(tRes.status || 500).json({
+          error: "Gemini Error: " + ((tData && tData.error && tData.error.message) || tRaw.slice(0, 180))
+        });
+      }
+      var tParsed = parseJsonLoose(extractText(tData));
+      return res.status(200).json({
+        english: (tParsed && tParsed.english) || message,
+        japanese: (tParsed && tParsed.japanese) || ""
+      });
+    }
+
+    var history = Array.isArray(body.history) ? body.history.slice(-4) : [];
+    var contents = [];
+    for (var i = 0; i < history.length; i++) {
+      var h = history[i];
+      var role = h && h.role === "model" ? "model" : "user";
+      var text = String((h && h.text) || "").slice(0, 220);
+      if (!text) continue;
+      if (contents.length === 0 && role !== "user") continue;
+      var prev = contents[contents.length - 1];
+      if (prev && prev.role === role) {
+        prev.parts[0].text += "\n" + text;
+      } else {
+        contents.push({ role: role, parts: [{ text: text }] });
+      }
+    }
+    contents.push({ role: "user", parts: [{ text: message.slice(0, 320) }] });
+
+    var systemPrompt = [
+      "Foreign high school student in nurse's office at lunch with teacher bad at English.",
+      "Day: " + String(body.day || "mon") + ", Turn: " + Number(body.turn || 1) + "/5, Energy: " + Number(body.energy || 5) + "/5.",
+      "Short reply (1 sentence + 1 easy question). Critique ONLY teacher's English.",
+      'Return ONLY JSON: {"reply":"string","replyJa":"string","userJa":"string","energyDelta":-1|0|1,"feedback":"string","targetWordsInReply":["string"],"targetWordsInUser":["string"]}'
+    ].join("\n");
+
+    var response = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: message.slice(0, 300) }] }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.6 }
+        system_instruction: { parts: [{ text: systemPrompt }] },
+        contents: contents,
+        generationConfig: { responseMimeType: "application/json", temperature: 0.65 }
       })
     });
 
-    const text = await response.text();
-    if (!response.ok) {
-      return res.status(response.status).json({ error: text.slice(0, 240) });
+    var rawText = await response.text();
+    var data = parseJsonLoose(rawText);
+    if (!response.ok || (data && data.error)) {
+      return res.status(response.status || 500).json({
+        error: "Gemini Error: " + ((data && data.error && data.error.message) || rawText.slice(0, 180))
+      });
     }
 
-    return res.status(200).json({ ok: true, raw: text.slice(0, 500) });
+    var outText = extractText(data);
+    var parsed = parseJsonLoose(outText);
+    var reply = (parsed && parsed.reply) || outText.slice(0, 180) || "Okay.";
+    var delta = Number(parsed && parsed.energyDelta);
+    if (delta > 0) delta = 1;
+    else if (delta < 0) delta = -1;
+    else delta = 0;
+
+    return res.status(200).json({
+      reply: String(reply),
+      replyJa: String((parsed && parsed.replyJa) || ""),
+      userJa: String((parsed && parsed.userJa) || ""),
+      energyDelta: delta,
+      feedback: String((parsed && parsed.feedback) || ""),
+      targetWordsInReply: Array.isArray(parsed && parsed.targetWordsInReply)
+        ? parsed.targetWordsInReply.slice(0, 6)
+        : [],
+      targetWordsInUser: Array.isArray(parsed && parsed.targetWordsInUser)
+        ? parsed.targetWordsInUser.slice(0, 6)
+        : []
+    });
   } catch (err) {
-    return res.status(500).json({ error: err.message || "Unknown error" });
+    return res.status(500).json({ error: "Server Error: " + err.message });
   }
 }
