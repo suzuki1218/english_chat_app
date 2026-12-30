@@ -37,20 +37,23 @@ export default async function handler(req, res) {
       message,
       history = [],
       energy = 5,
-      mood = "guarded"
+      day = "mon",
+      turn = 1
     } = req.body || {};
 
     if (!message || typeof message !== "string") {
       return res.status(400).json({ error: "Message is required" });
     }
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
+    const url =
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" +
+      apiKey;
 
     if (mode === "translate") {
       const translatePrompt = [
-        "Translate the Japanese text into natural, concise English for a high school teacher talking to a foreign student.",
-        "Target vocabulary level: Target 1200 (Eiken / university entrance exam prep).",
-        'Return ONLY valid JSON: {"english":"string","note":"string"}'
+        "Translate the Japanese text into natural, short English for a struggling high school teacher talking to a foreign student in the nurse's office.",
+        "Target level: Target 1200 (Eiken / university entrance exam prep).",
+        'Return ONLY valid JSON: {"english":"string"}'
       ].join("\n");
 
       const { response, data } = await fetchGeminiWithRetry(url, {
@@ -63,10 +66,8 @@ export default async function handler(req, res) {
       });
 
       if (!response.ok || data.error) {
-        const errMsg = data?.error?.message || `HTTP ${response.status}`;
-        return res
-          .status(response.status || 500)
-          .json({ error: `Gemini Error: ${errMsg}` });
+        const errMsg = data?.error?.message || "HTTP " + response.status;
+        return res.status(response.status || 500).json({ error: "Gemini Error: " + errMsg });
       }
 
       const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
@@ -82,13 +83,7 @@ export default async function handler(req, res) {
       if (!english) {
         return res.status(500).json({ error: "Translation failed" });
       }
-
-      const words = english.match(/[A-Za-z0-9']+/g)?.length || 1;
-      return res.status(200).json({
-        english,
-        words,
-        note: parsed?.note || ""
-      });
+      return res.status(200).json({ english });
     }
 
     const safeHistory = Array.isArray(history)
@@ -104,22 +99,20 @@ export default async function handler(req, res) {
     ];
 
     const systemPrompt = [
-      "You are a foreign high school student who has been absent from school, talking with a slightly nervous English teacher during a 5-minute lunch break.",
+      "You are a foreign high school student visiting the nurse's office at lunch, talking with a teacher who is bad at English.",
+      "Day: " + String(day) + ", Turn: " + Number(turn) + "/5.",
       "Target level: Eiken / university entrance exam prep around Target 1200.",
       "Current student energy (0-5): " + Number(energy) + ".",
-      "Current student mood: " + String(mood) + ".",
-      "Keep student reply SHORT and simple (1 short sentence + 1 easy question, around 8-16 words total).",
-      "Evaluate ONLY the teacher's latest English message (NEVER critique or mention your own reply's phrasing or naturalness):",
+      "Keep student reply SHORT and simple (1 short sentence + 1 easy question, around 6-14 words).",
+      "Evaluate ONLY the teacher's latest English message (NEVER critique your own reply):",
       "- energyDelta strictly -1, 0, or +1:",
-      "  * +1: ambitious/good Target 1200 word, idiom, or clear subordinate clause/reason.",
-      "  * 0: natural and acceptable, even if simple.",
-      "  * -1: spelling/grammar mistake, unclear meaning, or too terse/dry ('Yes.', 'OK.', single word).",
-      "- 'feedback': concise Japanese critique strictly about the teacher's English (spelling, grammar, naturalness, and how to upgrade using Target 1200). Do NOT refer to the student's/AI's own reply.",
-      "- 'targetWordsInReply': array of exact English words/phrases from your 'reply' that belong around Target 1200 level (for highlighting).",
-      "- 'targetWordsInUser': array of exact English words/phrases from the teacher's message that belong around Target 1200 level.",
-      "- 'translation': natural Japanese translation of 'reply'.",
-      "Return ONLY valid JSON matching this schema:",
-      '{"reply":"string","translation":"string","energyDelta":-1|0|1,"mood":"happy|neutral|guarded|tired","feedback":"string","highlightWord":"string","targetWordsInReply":["string"],"targetWordsInUser":["string"]}'
+      "  * +1: good Target 1200 word/phrase, clear reason, or genuine effort.",
+      "  * 0: acceptable simple English.",
+      "  * -1: clear grammar/spelling error or overly terse reply ('Yes.', 'OK.').",
+      "- 'feedback': concise Japanese critique strictly about the teacher's English.",
+      "- 'targetWordsInReply': array of Target 1200 words/phrases in 'reply'.",
+      "- 'targetWordsInUser': array of Target 1200 words/phrases in the teacher's message.",
+      'Return ONLY valid JSON: {"reply":"string","energyDelta":-1|0|1,"feedback":"string","targetWordsInReply":["string"],"targetWordsInUser":["string"]}'
     ].join("\n");
 
     const { response, data } = await fetchGeminiWithRetry(url, {
@@ -132,10 +125,8 @@ export default async function handler(req, res) {
     });
 
     if (!response.ok || data.error) {
-      const errMsg = data?.error?.message || `HTTP ${response.status}`;
-      return res
-        .status(response.status || 500)
-        .json({ error: `Gemini Error: ${errMsg}` });
+      const errMsg = data?.error?.message || "HTTP " + response.status;
+      return res.status(response.status || 500).json({ error: "Gemini Error: " + errMsg });
     }
 
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
@@ -163,15 +154,12 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       reply: parsed.reply,
-      translation: parsed.translation || "",
       energyDelta: delta,
-      mood: parsed.mood || "neutral",
       feedback: parsed.feedback || "",
-      highlightWord: parsed.highlightWord || "",
       targetWordsInReply: cleanWords(parsed.targetWordsInReply),
       targetWordsInUser: cleanWords(parsed.targetWordsInUser)
     });
   } catch (err) {
-    return res.status(500).json({ error: `Server Error: ${err.message}` });
+    return res.status(500).json({ error: "Server Error: " + err.message });
   }
 }
