@@ -83,6 +83,11 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Message is required" });
     }
 
+    var day = String(body.day || "mon");
+    var turn = Number(body.turn || 1);
+    var energy = Number(body.energy || 5);
+    var maxEnergy = Number(body.maxEnergy || 5);
+
     var envModel = String(process.env.GEMINI_MODEL || "").trim();
     var model =
       !envModel || envModel === "gemini-2.5-flash-lite"
@@ -129,6 +134,14 @@ export default async function handler(req, res) {
       });
     }
 
+    var dayGuardMap = {
+      mon: "Very guarded, defensive, and brief.",
+      tue: "Still cautious, slightly less cold.",
+      wed: "Hesitant, shares small facts.",
+      thu: "More open and candid.",
+      fri: "Relaxed and friendly."
+    };
+
     var history = Array.isArray(body.history) ? body.history.slice(-4) : [];
     var contents = [];
     for (var i = 0; i < history.length; i++) {
@@ -146,9 +159,9 @@ export default async function handler(req, res) {
     }
     contents.push({ role: "user", parts: [{ text: message.slice(0, 320) }] });
 
-   var systemPrompt = [
+    var systemPrompt = [
       "You are a foreign high school student in the nurse's office at lunch, talking with a teacher who is bad at English.",
-      "Day: " + String(day) + " (" + (dayGuardMap[String(day)] || dayGuardMap.mon) + "), Turn: " + Number(turn) + "/5, Energy: " + Number(energy) + "/" + Number(maxEnergy) + ".",
+      "Day: " + day + " (" + (dayGuardMap[day] || dayGuardMap.mon) + "), Turn: " + turn + "/5, Energy: " + energy + "/" + maxEnergy + ".",
       "Level: Target 1200. Keep student reply SHORT (1 sentence + 1 easy question).",
       "Evaluate ONLY the teacher's latest English message (NEVER critique your own reply).",
       "Language rules:",
@@ -163,7 +176,7 @@ export default async function handler(req, res) {
       {
         system_instruction: { parts: [{ text: systemPrompt }] },
         contents: contents,
-        generationConfig: { responseMimeType: "application/json", temperature: 0.65 }
+        generationConfig: { responseMimeType: "application/json", temperature: 0.5 }
       },
       2
     );
