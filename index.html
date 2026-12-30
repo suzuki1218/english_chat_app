@@ -186,9 +186,9 @@
       border-color: var(--leaf-border);
     }
     .sprite-slot[data-mood="low"] {
-      filter: brightness(0.92) saturate(0.8);
-      transform: translateY(4px) rotate(-1.5deg);
-      border-color: #e89b88;
+      filter: brightness(0.94) saturate(0.86);
+      transform: translateY(3px) rotate(-1deg);
+      border-color: #d9c7a8;
     }
     .mood-tag {
       position: absolute;
@@ -201,7 +201,7 @@
       background: var(--leaf-dark);
       color: #fffdf7;
     }
-    .sprite-slot[data-mood="low"] .mood-tag { background: var(--bad); }
+    .sprite-slot[data-mood="low"] .mood-tag { background: #8c7a65; }
     .feedback {
       border: 2px solid var(--leaf-border);
       border-left: 7px solid var(--leaf);
@@ -211,18 +211,18 @@
       font-size: 0.92rem;
       line-height: 1.55;
     }
-    .review-panel {
+    .result-panel {
       border: 2.5px solid var(--cream-border);
       background: #fbf7ef;
       border-radius: 22px;
       padding: 14px 16px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      max-height: 440px;
+      gap: 12px;
+      max-height: 460px;
       overflow-y: auto;
     }
-    .review-header {
+    .result-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -230,32 +230,48 @@
       flex-wrap: wrap;
       font-weight: 800;
     }
-    .review-day-title {
-      margin-top: 6px;
-      font-size: 0.88rem;
+    .result-section-title {
+      font-size: 0.85rem;
       font-weight: 800;
       color: var(--leaf-dark);
-      border-bottom: 2px dashed var(--cream-border);
-      padding-bottom: 3px;
+      margin-bottom: 6px;
     }
-    .review-item {
+    .word-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .word-chip {
+      font-size: 0.84rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--cream-border);
+      background: #fffdf7;
+    }
+    .result-item {
       background: #fffdf7;
       border: 1.5px solid var(--cream-border);
       border-radius: 14px;
       padding: 10px 12px;
       font-size: 0.9rem;
       line-height: 1.5;
+      margin-bottom: 8px;
     }
-    .review-who {
+    .result-who {
       font-size: 0.76rem;
       font-weight: 800;
       color: var(--leaf-dark);
       margin-bottom: 2px;
     }
-    .review-ja {
+    .result-ja {
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .result-en {
       color: var(--muted);
-      font-size: 0.85rem;
-      margin-top: 3px;
+      font-size: 0.82rem;
+      margin-top: 2px;
     }
     .composer { display: flex; gap: 10px; }
     input[type="text"] {
@@ -307,7 +323,7 @@
       <div class="stats">
         <span id="statusBadge" class="status-badge">1/5turns</span>
         <span id="hearts" class="hearts">♥♥♥♥♥</span>
-        <button id="reviewBtn" class="btn secondary" type="button" hidden>週間リザルト</button>
+        <button id="resultBtn" class="btn secondary" type="button" hidden>リザルト</button>
         <button id="nextDayBtn" class="btn secondary" type="button" hidden>次の日へ</button>
         <button id="resetBtn" class="btn secondary" type="button">最初から</button>
       </div>
@@ -316,7 +332,7 @@
     <div class="stage">
       <div class="bubbles">
         <div class="bubble">
-          <div id="studentText">Don't come closer. Why are you here?</div>
+          <div id="studentText">Oh, it's you. Just a quick rest.</div>
         </div>
         <div class="bubble teacher">
           <div id="teacherText">...</div>
@@ -332,7 +348,7 @@
             <circle cx="103" cy="68" r="4.5" fill="#4a3c2c" />
             <path d="M79 86 Q90 96 101 86" fill="none" stroke="#4a3c2c" stroke-width="3" stroke-linecap="round" />
           </svg>
-          <span id="studentMoodTag" class="mood-tag">警戒</span>
+          <span id="studentMoodTag" class="mood-tag">塩対応</span>
         </div>
         <div id="teacherSlot" class="sprite-slot" data-mood="normal">
           <svg viewBox="0 0 180 220" width="100%" height="100%" aria-label="先生">
@@ -351,12 +367,19 @@
       <strong>解説：</strong> 英語で返答してください。日本語で入力すると和訳アシストとして1ターン消費します。
     </div>
 
-    <section id="reviewPanel" class="review-panel" hidden>
-      <div class="review-header">
-        <span id="reviewTitle">5日目リザルト：英語＆全和訳一覧（青字＝高校レベル語彙）</span>
-        <button id="closeReviewBtn" class="btn secondary" type="button">閉じる</button>
+    <section id="resultPanel" class="result-panel" hidden>
+      <div class="result-header">
+        <span id="resultTitle">本日のリザルト</span>
+        <button id="closeResultBtn" class="btn secondary" type="button">閉じる</button>
       </div>
-      <div id="reviewList"></div>
+      <div>
+        <div class="result-section-title">出てきた英単語（黄＝Target 1200 / 青＝高校レベル語彙）</div>
+        <div id="wordChips" class="word-chips"></div>
+      </div>
+      <div>
+        <div class="result-section-title">全文和訳</div>
+        <div id="translationList"></div>
+      </div>
     </section>
 
     <form id="form" class="composer">
@@ -370,6 +393,39 @@
     var MAX_ENERGY = 5;
     var INITIAL_ENERGY = 5;
     var MAX_TURNS = 5;
+
+    var OPENING_POOL = {
+      mon: [
+        { en: "Oh, it's you. Just a quick rest.", ja: "あ、先生か。ちょっと休んでるだけ。" },
+        { en: "Fine, I'm here. Keep it brief.", ja: "まあ、ここにいるよ。手短にね。" },
+        { en: "Not sick, just tired. Okay?", ja: "病気じゃないし、疲れてるだけ。いい？" },
+        { en: "Lunch break. Do you need something?", ja: "昼休みだよ。なんか用？" }
+      ],
+      tue: [
+        { en: "Back again? The bed is comfy.", ja: "また来たの？このベッド、寝心地いいよ。" },
+        { en: "I told the nurse I'm fine. Mostly.", ja: "保健の先生には大丈夫って言った。だいたいね。" },
+        { en: "Quiet room, huh? Sit if you want.", ja: "静かだよね。座るならどうぞ。" },
+        { en: "Today's no different. What's up?", ja: "今日もいつも通り。どうしたの？" }
+      ],
+      wed: [
+        { en: "Skipped math. Still not in the mood.", ja: "数学はサボった。まだその気分じゃない。" },
+        { en: "My head feels a bit heavy today.", ja: "今日はちょっと頭が重いかな。" },
+        { en: "You brought notes? That's... okay, I guess.", ja: "プリント持ってきたの？まあ、いいけど。" },
+        { en: "Midweek already. Anything new?", ja: "もう水曜か。何か変わったことあった？" }
+      ],
+      thu: [
+        { en: "Hey. Still trying your English?", ja: "あ、先生。まだ英語がんばってるんだ。" },
+        { en: "It's cooler in here than the hallway.", ja: "廊下よりこっちの方が涼しいね。" },
+        { en: "I might go back for sixth period.", ja: "6限からは戻ろうかなって思ってる。" },
+        { en: "Want some water? There's a cup.", ja: "水飲む？コップあるよ。" }
+      ],
+      fri: [
+        { en: "Friday. You actually survived the week.", ja: "金曜日だね。1週間よくもったじゃん。" },
+        { en: "Better today. Thanks for checking in.", ja: "今日はマシ。気にかけてくれてありがと。" },
+        { en: "Any plans after school, teach?", ja: "放課後の予定はあるの、先生？" },
+        { en: "See, talking wasn't so bad after all.", ja: "ほら、話してみたら意外と平気でしょ。" }
+      ]
+    };
 
     var TARGET_WORDS = [
       "absent", "appreciate", "avoid", "suggest", "attend", "hesitate",
@@ -394,8 +450,7 @@
 
     var dayIndex = 0;
     var completedDays = {};
-    var weeklyLogs = [];
-    var weekFinished = false;
+    var lastOpeningByDay = {};
     var energy = INITIAL_ENERGY;
     var currentTurn = 1;
     var chatHistory = [];
@@ -413,11 +468,12 @@
     var studentMoodTagEl = document.getElementById("studentMoodTag");
     var teacherMoodTagEl = document.getElementById("teacherMoodTag");
     var feedbackEl = document.getElementById("feedbackBox");
-    var reviewPanelEl = document.getElementById("reviewPanel");
-    var reviewTitleEl = document.getElementById("reviewTitle");
-    var reviewListEl = document.getElementById("reviewList");
-    var reviewBtn = document.getElementById("reviewBtn");
-    var closeReviewBtn = document.getElementById("closeReviewBtn");
+    var resultPanelEl = document.getElementById("resultPanel");
+    var resultTitleEl = document.getElementById("resultTitle");
+    var wordChipsEl = document.getElementById("wordChips");
+    var translationListEl = document.getElementById("translationList");
+    var resultBtn = document.getElementById("resultBtn");
+    var closeResultBtn = document.getElementById("closeResultBtn");
     var nextDayBtn = document.getElementById("nextDayBtn");
     var resetBtn = document.getElementById("resetBtn");
     var formEl = document.getElementById("form");
@@ -440,6 +496,27 @@
         return { error: raw.slice(0, 200) || ("HTTP " + res.status) };
       }
     }
+
+    function pickOpening(dayKey) {
+      var pool = OPENING_POOL[dayKey] || OPENING_POOL.mon;
+      var prevEn = lastOpeningByDay[dayKey];
+      var candidates = pool.filter(function (item) { return item.en !== prevEn; });
+      var list = candidates.length > 0 ? candidates : pool;
+      var chosen = list[Math.floor(Math.random() * list.length)];
+      lastOpeningByDay[dayKey] = chosen.en;
+      return chosen;
+    }
+
+    function buildWordSet(list) {
+      var map = {};
+      for (var i = 0; i < list.length; i++) {
+        map[String(list[i]).toLowerCase()] = true;
+      }
+      return map;
+    }
+
+    var TARGET_SET = buildWordSet(TARGET_WORDS);
+    var HS_SET = buildWordSet(HS_LEVEL_WORDS);
 
     function buildWordList(baseWords, extraWords) {
       var set = {};
@@ -486,49 +563,71 @@
       }
     }
 
-    function renderWeeklyResultList() {
-      var allDays = weeklyLogs.slice();
-      if (sessionLogs.length > 0 && !allDays.some(function (d) { return d.day === DAYS[dayIndex]; })) {
-        allDays.push({ day: DAYS[dayIndex], entries: sessionLogs.slice() });
-      }
-      reviewTitleEl.textContent = "5日目リザルト：英語＆全和訳一覧（青字＝高校レベル語彙）";
-      reviewListEl.innerHTML = "";
-      if (allDays.length === 0) {
-        var empty = document.createElement("div");
-        empty.className = "review-item";
-        empty.textContent = "会話ログがありません。";
-        reviewListEl.appendChild(empty);
-        return;
-      }
-      for (var d = 0; d < allDays.length; d++) {
-        var dayBlock = allDays[d];
-        var dayHeading = document.createElement("div");
-        dayHeading.className = "review-day-title";
-        dayHeading.textContent = "[" + dayBlock.day + "]";
-        reviewListEl.appendChild(dayHeading);
-
-        for (var i = 0; i < dayBlock.entries.length; i++) {
-          var entry = dayBlock.entries[i];
-          var item = document.createElement("div");
-          item.className = "review-item";
-
-          var who = document.createElement("div");
-          who.className = "review-who";
-          who.textContent = entry.speaker;
-          item.appendChild(who);
-
-          var en = document.createElement("div");
-          renderHighlighted(en, entry.en, HS_LEVEL_WORDS, "hs-word");
-          item.appendChild(en);
-
-          if (entry.ja) {
-            var ja = document.createElement("div");
-            ja.className = "review-ja";
-            ja.textContent = entry.ja;
-            item.appendChild(ja);
+    function extractUsedWords() {
+      var seen = {};
+      var words = [];
+      for (var i = 0; i < sessionLogs.length; i++) {
+        var en = String(sessionLogs[i].en || "");
+        var tokens = en.match(/\b[A-Za-z][A-Za-z'-]{1,}\b/g) || [];
+        for (var t = 0; t < tokens.length; t++) {
+          var raw = tokens[t];
+          var low = raw.toLowerCase();
+          if (seen[low]) continue;
+          if (TARGET_SET[low] || HS_SET[low]) {
+            seen[low] = true;
+            words.push({ word: low, isTarget: !!TARGET_SET[low] });
           }
-          reviewListEl.appendChild(item);
         }
+      }
+      words.sort(function (a, b) {
+        if (a.isTarget !== b.isTarget) return a.isTarget ? -1 : 1;
+        return a.word.localeCompare(b.word);
+      });
+      return words;
+    }
+
+    function renderDailyResult() {
+      var dayKey = DAYS[dayIndex];
+      resultTitleEl.textContent = dayKey + " リザルト";
+
+      wordChipsEl.innerHTML = "";
+      var usedWords = extractUsedWords();
+      if (usedWords.length === 0) {
+        var none = document.createElement("span");
+        none.className = "word-chip";
+        none.textContent = "記録された英単語はありません";
+        wordChipsEl.appendChild(none);
+      } else {
+        for (var i = 0; i < usedWords.length; i++) {
+          var chip = document.createElement("span");
+          chip.className = "word-chip " + (usedWords[i].isTarget ? "target-word" : "hs-word");
+          chip.textContent = usedWords[i].word;
+          wordChipsEl.appendChild(chip);
+        }
+      }
+
+      translationListEl.innerHTML = "";
+      for (var j = 0; j < sessionLogs.length; j++) {
+        var entry = sessionLogs[j];
+        var item = document.createElement("div");
+        item.className = "result-item";
+
+        var who = document.createElement("div");
+        who.className = "result-who";
+        who.textContent = entry.speaker;
+        item.appendChild(who);
+
+        var ja = document.createElement("div");
+        ja.className = "result-ja";
+        ja.textContent = entry.ja || "（和訳なし）";
+        item.appendChild(ja);
+
+        var en = document.createElement("div");
+        en.className = "result-en";
+        renderHighlighted(en, entry.en, HS_LEVEL_WORDS, "hs-word");
+        item.appendChild(en);
+
+        translationListEl.appendChild(item);
       }
     }
 
@@ -537,13 +636,13 @@
       var studentTag = "普通";
       if (dayIndex === 0 && energy <= 5) {
         studentMood = "low";
-        studentTag = "警戒";
+        studentTag = "塩対応";
       } else if (energy >= 4) {
         studentMood = "happy";
         studentTag = "♪";
       } else if (energy <= 2) {
         studentMood = "low";
-        studentTag = "…";
+        studentTag = "そっけな";
       }
       studentSlotEl.setAttribute("data-mood", studentMood);
       studentMoodTagEl.textContent = studentTag;
@@ -579,39 +678,19 @@
         else empty += "♡";
       }
       heartsEl.textContent = filled + empty;
-      reviewBtn.hidden = !weekFinished;
-    }
-
-    function saveCurrentDayLogs() {
-      var dayKey = DAYS[dayIndex];
-      var filtered = weeklyLogs.filter(function (d) { return d.day !== dayKey; });
-      filtered.push({ day: dayKey, entries: sessionLogs.slice() });
-      weeklyLogs = filtered;
+      resultBtn.hidden = !isDayOver;
     }
 
     function endDay(message, cleared) {
       isDayOver = true;
       inputEl.disabled = true;
       sendBtn.disabled = true;
-      saveCurrentDayLogs();
-
-      var isFinalDay = dayIndex === DAYS.length - 1;
-      if (cleared) {
-        completedDays[dayIndex] = true;
-        if (isFinalDay) {
-          weekFinished = true;
-          renderHud();
-          renderWeeklyResultList();
-          reviewPanelEl.hidden = false;
-          feedbackEl.innerHTML = "<strong>週間リザルト：</strong> " + message;
-          return;
-        }
-      }
-
+      if (cleared) completedDays[dayIndex] = true;
       renderHud();
-      reviewPanelEl.hidden = true;
+      renderDailyResult();
+      resultPanelEl.hidden = false;
       feedbackEl.innerHTML = "<strong>結果：</strong> " + message;
-      if (cleared && !isFinalDay) {
+      if (cleared && dayIndex < DAYS.length - 1) {
         nextDayBtn.hidden = false;
       }
     }
@@ -625,7 +704,7 @@
       isSending = false;
       isDayOver = false;
       nextDayBtn.hidden = true;
-      reviewPanelEl.hidden = true;
+      resultPanelEl.hidden = true;
       inputEl.disabled = false;
       sendBtn.disabled = false;
       inputEl.value = "";
@@ -633,14 +712,7 @@
       feedbackEl.innerHTML =
         "<strong>" + DAYS[dayIndex] + " 昼休み：</strong> 英語で返答してください。日本語で入力すると和訳アシストとして1ターン消費します。";
 
-      var openings = [
-        { en: "Don't come closer. Why are you here?", ja: "近づかないで。なんでここに来たの？" },
-        { en: "You again? I'm not really in the mood.", ja: "また先生？あんまりその気分じゃないんだけど。" },
-        { en: "I skipped math. Are you going to lecture me?", ja: "数学サボったよ。説教するつもり？" },
-        { en: "It's quiet here. Do you want to sit down?", ja: "ここは静かだね。座りたい？" },
-        { en: "Friday already. Thanks for checking on me.", ja: "もう金曜日か。気にかけてくれてありがとう。" }
-      ];
-      var opening = openings[dayIndex % openings.length];
+      var opening = pickOpening(DAYS[dayIndex]);
       renderHighlighted(studentTextEl, opening.en, [], "target-word");
       chatHistory.push({ role: "model", text: opening.en });
       sessionLogs.push({ speaker: "生徒（開始）", en: opening.en, ja: opening.ja });
@@ -726,10 +798,7 @@
 
         if (currentTurn >= MAX_TURNS) {
           renderHud();
-          var doneMsg = dayIndex === DAYS.length - 1
-            ? "5日間すべて完了！週間リザルトを表示しています。"
-            : DAYS[dayIndex] + " の5ターン完了！「次の日へ」で進めます。";
-          endDay(doneMsg, true);
+          endDay(DAYS[dayIndex] + " の5ターン完了！本日のリザルトを表示しています。", true);
           return;
         }
 
@@ -785,13 +854,14 @@
       }
     });
 
-    reviewBtn.addEventListener("click", function () {
-      renderWeeklyResultList();
-      reviewPanelEl.hidden = !reviewPanelEl.hidden;
+    resultBtn.addEventListener("click", function () {
+      if (!isDayOver) return;
+      renderDailyResult();
+      resultPanelEl.hidden = !resultPanelEl.hidden;
     });
 
-    closeReviewBtn.addEventListener("click", function () {
-      reviewPanelEl.hidden = true;
+    closeResultBtn.addEventListener("click", function () {
+      resultPanelEl.hidden = true;
     });
 
     nextDayBtn.addEventListener("click", function () {
@@ -800,8 +870,6 @@
 
     resetBtn.addEventListener("click", function () {
       completedDays = {};
-      weeklyLogs = [];
-      weekFinished = false;
       startDay(0);
     });
 
