@@ -23,7 +23,7 @@
       --shadow: 0 8px 0 rgba(166, 143, 110, 0.22);
     }
     * { box-sizing: border-box; }
-    [hidden] { display: none !important; }
+    .is-hidden { display: none; }
     body {
       margin: 0;
       font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", system-ui, -apple-system, sans-serif;
@@ -205,4 +205,152 @@
       bottom: 14px;
       z-index: 4;
       display: flex;
-      flex-direction:
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+    .status-badge {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--leaf-dark);
+      color: #fffdf7;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: 0 3px 0 rgba(43, 86, 58, 0.35);
+      white-space: nowrap;
+    }
+    .stage-reset {
+      padding: 5px 11px;
+      font-size: 0.8rem;
+      box-shadow: 0 3px 0 #cbb692;
+    }
+    .feedback {
+      border: 2px solid var(--leaf-border);
+      border-left: 7px solid var(--leaf);
+      background: #f4faee;
+      padding: 12px 14px;
+      border-radius: 18px;
+      font-size: 0.92rem;
+      line-height: 1.55;
+    }
+    .result-panel {
+      border: 2.5px solid var(--cream-border);
+      background: #fbf7ef;
+      border-radius: 22px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 460px;
+      overflow-y: auto;
+    }
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-weight: 800;
+    }
+    .result-section-title {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--leaf-dark);
+      margin-bottom: 6px;
+    }
+    .word-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .word-chip {
+      font-size: 0.84rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: var(--vocab-blue);
+      font-weight: 700;
+    }
+    .result-item {
+      background: #fffdf7;
+      border: 1.5px solid var(--cream-border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      margin-bottom: 8px;
+    }
+    .result-who {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--leaf-dark);
+      margin-bottom: 2px;
+    }
+    .result-ja {
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .result-en {
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 2px;
+    }
+    .composer {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+    }
+    input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      border: 2.5px solid var(--cream-border);
+      border-radius: 999px;
+      padding: 11px 16px;
+      font-size: 1rem;
+      background: #fffdf7;
+      color: var(--text);
+      outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--leaf); }
+    .btn {
+      border: 2px solid var(--leaf-dark);
+      border-radius: 999px;
+      padding: 9px 16px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--leaf);
+      color: #fffdf7;
+      box-shadow: 0 4px 0 var(--leaf-dark);
+      transition: transform 0.08s ease;
+      white-space: nowrap;
+    }
+    .btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 var(--leaf-dark);
+    }
+    .btn.secondary {
+      background: #efe3cb;
+      color: var(--text);
+      border-color: var(--cream-border);
+      box-shadow: 0 4px 0 #cbb692;
+    }
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .delta-pos { color: var(--good); }
+    .delta-neg { color: var(--bad); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="hud">
+      <div id="days" class="days">
+        <span class="day-pill active">mon</span>
+        <span class="day-pill">tue</span>
+        <span class="day-pill">wed</span>
+        <span class="day-pill">thu</span>
