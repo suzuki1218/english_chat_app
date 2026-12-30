@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>昼休みの5分間 - 英語ゲーム</title>
+  <title> </title>
   <style>
     :root {
-      --bg: #f4f6f9;
+      --bg: #eef2f6;
+      --stage: #dce6ef;
       --card: #ffffff;
       --text: #1f2937;
-      --muted: #6b7280;
+      --muted: #64748b;
       --accent: #2563eb;
       --good: #16a34a;
-      --warn: #d97706;
       --bad: #dc2626;
-      --border: #e5e7eb;
+      --border: #cbd5e1;
     }
     * { box-sizing: border-box; }
     body {
@@ -28,116 +28,119 @@
     }
     .app {
       width: 100%;
-      max-width: 720px;
+      max-width: 780px;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
+      border-radius: 16px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
     .hud {
-      display: grid;
-      grid-template-columns: 1fr auto auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .days {
+      display: flex;
+      gap: 6px;
+    }
+    .day-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #475569;
+    }
+    .day-pill.active { background: var(--accent); color: #fff; }
+    .day-pill.done { background: #dcfce7; color: #166534; }
+    .stats {
+      display: flex;
       gap: 12px;
       align-items: center;
-    }
-    .hearts {
-      display: flex;
-      gap: 4px;
-      margin-top: 4px;
-      font-size: 1.5rem;
-      line-height: 1;
-      letter-spacing: 0.08em;
-      color: var(--bad);
-      transition: color 0.25s ease;
-    }
-    .hearts.mid { color: var(--warn); }
-    .hearts.low { color: #991b1b; }
-    .timer {
-      font-variant-numeric: tabular-nums;
-      font-size: 1.25rem;
       font-weight: 700;
-      padding: 6px 12px;
-      border-radius: 10px;
-      background: #eff6ff;
-      color: var(--accent);
+      flex-wrap: wrap;
     }
-    .btn {
-      border: 0;
-      border-radius: 10px;
-      padding: 9px 14px;
-      font-weight: 600;
-      cursor: pointer;
-      background: var(--accent);
-      color: #fff;
+    .status-badge {
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
     }
-    .btn.secondary {
-      background: #e5e7eb;
-      color: var(--text);
-    }
-    .btn.danger {
-      background: var(--bad);
-      color: #fff;
-    }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .chat {
-      height: 340px;
-      overflow-y: auto;
+    .hearts { color: var(--bad); font-size: 1.35rem; letter-spacing: 0.08em; }
+    .stage {
+      position: relative;
+      height: 330px;
+      border-radius: 14px;
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
+      background: linear-gradient(180deg, #f8fafc 0%, var(--stage) 100%);
+      overflow: hidden;
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      background: #fafafa;
+      justify-content: space-between;
     }
-    .msg {
-      max-width: 84%;
-      padding: 10px 12px;
-      border-radius: 12px;
-      line-height: 1.5;
-      white-space: pre-wrap;
+    .bubbles {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      z-index: 2;
     }
-    .msg.ai {
-      align-self: flex-start;
-      background: #fff;
+    .bubble {
+      max-width: 48%;
+      background: rgba(255, 255, 255, 0.96);
       border: 1px solid var(--border);
-      cursor: pointer;
-    }
-    .msg.ai.translated {
-      border-color: #93c5fd;
-      background: #f8fbff;
-    }
-    .msg.user {
-      align-self: flex-end;
-      background: var(--accent);
-      color: #fff;
-    }
-    .msg.ai .target-word { color: #b45309; font-weight: 700; }
-    .msg.user .target-word { color: #fde047; font-weight: 700; }
-    .dict-hint {
-      display: block;
-      margin-top: 6px;
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-    .translation {
-      display: block;
-      margin-top: 6px;
-      padding-top: 6px;
-      border-top: 1px dashed #cbd5e1;
-      font-size: 0.9rem;
-      color: #1e3a8a;
-    }
-    .feedback {
-      border-left: 4px solid var(--accent);
-      background: #f8fafc;
-      padding: 10px 12px;
-      border-radius: 8px;
-      font-size: 0.92rem;
+      border-radius: 14px;
+      padding: 10px 14px;
       line-height: 1.5;
+      min-height: 64px;
+    }
+    .bubble.teacher { border-color: #93c5fd; }
+    .speaker {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .target-word { color: #b45309; font-weight: 700; }
+    .sprites {
+      position: absolute;
+      inset: 76px 0 0 0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 36px;
+      pointer-events: none;
+    }
+    .sprite-slot {
+      width: 190px;
+      height: 238px;
+      border-radius: 14px 14px 0 0;
+      border: 2px dashed rgba(100, 116, 139, 0.35);
+      background: rgba(255, 255, 255, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .sprite-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top;
+      display: block;
     }
     .assist-box {
       border: 1px solid #fca5a5;
@@ -149,17 +152,15 @@
       gap: 8px;
       font-size: 0.92rem;
     }
-    .assist-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
+    .feedback {
+      border-left: 4px solid var(--accent);
+      background: #f8fafc;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      line-height: 1.5;
     }
-    .delta-pos { color: var(--good); font-weight: 700; }
-    .delta-neg { color: var(--bad); font-weight: 700; }
-    .composer {
-      display: flex;
-      gap: 8px;
-    }
+    .composer { display: flex; gap: 8px; }
     input[type="text"] {
       flex: 1;
       border: 1px solid var(--border);
@@ -167,395 +168,297 @@
       padding: 10px 12px;
       font-size: 1rem;
     }
-    .meta {
-      font-size: 0.85rem;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
+    .btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
     }
+    .btn.secondary { background: #e2e8f0; color: var(--text); }
+    .btn.danger { background: var(--bad); color: #fff; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .delta-pos { color: var(--good); }
+    .delta-neg { color: var(--bad); }
   </style>
 </head>
 <body>
   <div class="app">
-    <div class="meta">
-      <span><strong>昼休みの5分間</strong>｜タップで和訳（語数×1秒）／日本語入力は英訳アシスト（語数×2秒・♥-1・機嫌悪化）</span>
-      <span id="moodLabel">気分: 警戒中</span>
+    <div class="hud">
+      <div id="days" class="days"></div>
+      <div class="stats">
+        <span id="statusBadge" class="status-badge">[mon] 0/5turns</span>
+        <span id="hearts" class="hearts">♥♥♥♥♥</span>
+        <button id="nextDayBtn" class="btn secondary" type="button" hidden>次の日へ</button>
+        <button id="resetBtn" class="btn secondary" type="button">最初から</button>
+      </div>
     </div>
 
-    <div class="hud">
-      <div>
-        <div class="meta">
-          <span>生徒のエネルギー</span>
-          <span id="energyText" class="hearts" aria-label="エネルギー5のうち5">♥♥♥♥♥</span>
+    <div class="stage">
+      <div class="bubbles">
+        <div class="bubble">
+          <span class="speaker">生徒（保健室）</span>
+          <div id="studentText"></div>
+        </div>
+        <div class="bubble teacher">
+          <span class="speaker">先生（あなた）</span>
+          <div id="teacherText">（まだ返答していません）</div>
         </div>
       </div>
-      <div id="timer" class="timer">05:00</div>
-      <button id="resetBtn" class="btn secondary" type="button">やり直す</button>
-    </div>
 
-    <div id="chat" class="chat"></div>
+      <div class="sprites">
+        <div class="sprite-slot">
+          <img src="assets/student.png" alt="生徒立ち絵" onerror="this.remove();" />
+          <span>生徒立ち絵</span>
+        </div>
+        <div class="sprite-slot">
+          <img src="assets/teacher.png" alt="先生立ち絵" onerror="this.remove();" />
+          <span>先生立ち絵</span>
+        </div>
+      </div>
+    </div>
 
     <div id="assistBox" class="assist-box" hidden>
       <div id="assistText"></div>
-      <div class="assist-actions">
-        <button id="confirmAssistBtn" class="btn danger" type="button">ペナルティを飲んで送信</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="confirmAssistBtn" class="btn danger" type="button">1ターン消費して英訳送信</button>
         <button id="cancelAssistBtn" class="btn secondary" type="button">やめて自力で書く</button>
       </div>
     </div>
 
     <div id="feedbackBox" class="feedback">
-      <strong>受験英語メモ：</strong> あなたの英文を判定します。ターゲット1200級の語彙や理由を足すと +1、ミスや `OK.` だけだと -1。
+      <strong>解説：</strong> 英語で返答してください。日本語で和訳アシストを使うと<strong>1ターン消費</strong>します。
     </div>
 
     <form id="form" class="composer">
-      <input id="input" type="text" placeholder="英語で入力（日本語を打つと英訳アシスト確認が出ます）" autocomplete="off" required />
+      <input id="input" type="text" placeholder="英語で入力（日本語を打つと1ターン消費で英訳アシスト）" autocomplete="off" required />
       <button id="sendBtn" class="btn" type="submit">送信</button>
     </form>
   </div>
 
   <script>
-    const INITIAL_SECONDS = 300;
-    const MAX_ENERGY = 5;
-    const MOOD_ORDER = ["happy", "neutral", "guarded", "tired"];
-    const MOOD_MAP = {
-      happy: "気分: 少し笑顔",
-      neutral: "気分: 落ち着いている",
-      guarded: "気分: 警戒中",
-      tired: "気分: 限界に近い"
-    };
+    var DAYS = ["mon", "tue", "wed", "thu", "fri"];
+    var MAX_ENERGY = 5;
+    var MAX_TURNS = 5;
 
-    const FALLBACK_TARGET_WORDS = [
+    var FALLBACK_WORDS = [
       "absent", "appreciate", "avoid", "suggest", "attend", "hesitate",
       "notice", "require", "support", "concern", "consider", "mention",
       "improve", "encourage", "comfortable", "anxious", "nervous", "honest",
       "explain", "prepare", "recover", "situation", "reason", "effort"
     ];
 
-    let secondsLeft = INITIAL_SECONDS;
-    let energy = MAX_ENERGY;
-    let mood = "guarded";
-    let history = [];
-    let isFinished = false;
-    let isSending = false;
-    let pendingAssist = null;
+    var dayIndex = 0;
+    var completedDays = {};
+    var energy = MAX_ENERGY;
+    var turnsUsed = 0;
+    var history = [];
+    var isSending = false;
+    var isDayOver = false;
+    var pendingEnglish = "";
 
-    const chatEl = document.getElementById("chat");
-    const formEl = document.getElementById("form");
-    const inputEl = document.getElementById("input");
-    const sendBtn = document.getElementById("sendBtn");
-    const resetBtn = document.getElementById("resetBtn");
-    const timerEl = document.getElementById("timer");
-    const energyTextEl = document.getElementById("energyText");
-    const feedbackEl = document.getElementById("feedbackBox");
-    const moodEl = document.getElementById("moodLabel");
-    const assistBoxEl = document.getElementById("assistBox");
-    const assistTextEl = document.getElementById("assistText");
-    const confirmAssistBtn = document.getElementById("confirmAssistBtn");
-    const cancelAssistBtn = document.getElementById("cancelAssistBtn");
-
-    function escapeRegExp(str) {
-      return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    }
-
-    function renderHighlightedText(container, text, targetWords = []) {
-      container.textContent = "";
-      const merged = Array.from(
-        new Set([
-          ...(Array.isArray(targetWords) ? targetWords : []),
-          ...FALLBACK_TARGET_WORDS
-        ])
-      ).filter((w) => /^[A-Za-z][A-Za-z'-]*$/.test(w));
-
-      if (merged.length === 0) {
-        container.textContent = text;
-        return;
-      }
-
-      merged.sort((a, b) => b.length - a.length);
-      const pattern = new RegExp(`\\b(?:${merged.map(escapeRegExp).join("|")})\\b`, "gi");
-
-      let lastIndex = 0;
-      let match;
-      while ((match = pattern.exec(text)) !== null) {
-        if (match.index > lastIndex) {
-          container.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
-        }
-        const span = document.createElement("span");
-        span.className = "target-word";
-        span.textContent = match[0];
-        container.appendChild(span);
-        lastIndex = pattern.reset ? pattern.lastIndex : match.index + match[0].length;
-        if (match[0].length === 0) break;
-      }
-
-      if (lastIndex < text.length) {
-        container.appendChild(document.createTextNode(text.slice(lastIndex)));
-      }
-    }
+    var daysEl = document.getElementById("days");
+    var statusBadgeEl = document.getElementById("statusBadge");
+    var heartsEl = document.getElementById("hearts");
+    var studentTextEl = document.getElementById("studentText");
+    var teacherTextEl = document.getElementById("teacherText");
+    var feedbackEl = document.getElementById("feedbackBox");
+    var assistBoxEl = document.getElementById("assistBox");
+    var assistTextEl = document.getElementById("assistText");
+    var confirmAssistBtn = document.getElementById("confirmAssistBtn");
+    var cancelAssistBtn = document.getElementById("cancelAssistBtn");
+    var nextDayBtn = document.getElementById("nextDayBtn");
+    var resetBtn = document.getElementById("resetBtn");
+    var formEl = document.getElementById("form");
+    var inputEl = document.getElementById("input");
+    var sendBtn = document.getElementById("sendBtn");
 
     function hasJapanese(text) {
       return /[\u3040-\u30ff\u3400-\u9fff]/.test(String(text || ""));
     }
 
-    function countWords(text) {
-      const matches = String(text || "").trim().match(/[A-Za-z0-9']+/g);
-      return matches ? matches.length : 0;
+    function escapeRegExp(str) {
+      return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     }
 
-    function setMood(nextMood) {
-      mood = MOOD_ORDER.includes(nextMood) ? nextMood : "neutral";
-      moodEl.textContent = MOOD_MAP[mood];
-    }
-
-    function worsenMood() {
-      const idx = MOOD_ORDER.indexOf(mood);
-      const nextIdx = Math.min(MOOD_ORDER.length - 1, (idx === -1 ? 2 : idx) + 1);
-      setMood(MOOD_ORDER[nextIdx]);
-    }
-
-    function updateTimerDisplay() {
-      const m = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
-      const s = String(secondsLeft % 60).padStart(2, "0");
-      timerEl.textContent = `${m}:${s}`;
-    }
-
-    function consumeSeconds(sec, reasonText) {
-      if (isFinished) return;
-      secondsLeft = Math.max(0, secondsLeft - sec);
-      updateTimerDisplay();
-      if (reasonText) {
-        feedbackEl.innerHTML = reasonText;
-      }
-      if (secondsLeft <= 0) {
-        finishGame("昼休みの5分が終了！今回のサイクルを乗り切りました。");
-      }
-    }
-
-    function appendUserMessage(text, isAssist = false, targetWords = []) {
-      const div = document.createElement("div");
-      div.className = "msg user";
-
-      const mainText = document.createElement("span");
-      const displayText = isAssist ? `[英訳アシスト]
-      renderHighlightedText(mainText, displayText, targetWords);
-      div.appendChild(mainText);
-
-      chatEl.appendChild(div);
-      chatEl.scrollTop = chatEl.scrollHeight;
-      return div;
-    }
-
-    function applyUserHighlights(msgEl, text, isAssist, targetWords) {
-  if (!msgEl) return;
-  const mainText = msgEl.querySelector("span");
-  if (!mainText) return;
-  const displayText = isAssist ? "[英訳アシスト] " + text : text;
-  renderHighlightedText(mainText, displayText, targetWords);
-}
-
-function appendAiMessage(text, translation = "", targetWords = []) {
-  const words = countWords(text);
-  const div = document.createElement("div");
-  div.className = "msg ai";
-  div.dataset.translated = "false";
-
-  const mainText = document.createElement("span");
-  renderHighlightedText(mainText, text, targetWords);
-  div.appendChild(mainText);
-
-  const hint = document.createElement("span");
-  hint.className = "dict-hint";
-  hint.textContent = "タップで和訳（辞書コスト: -" + words + "秒）";
-  div.appendChild(hint);
-
-      div.addEventListener("click", async () => {
-        if (isFinished) return;
-        if (div.dataset.translated === "true") {
-          const trEl = div.querySelector(".translation");
-          if (trEl) trEl.hidden = !trEl.hidden;
-          return;
-        }
-
-        const cost = Math.max(1, words);
-        if (secondsLeft <= cost) {
-          feedbackEl.innerHTML = `<strong>辞書エラー：</strong> 残り時間が足りません（必要: ${cost}秒）。`;
-          return;
-        }
-
-        hint.textContent = "辞書を引いています...";
-        let ja = translation;
-        if (!ja) {
-          try {
-            const res = await fetch("/api/chat", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                mode: "chat",
-                message: `Translate this English sentence into natural, short Japanese only: "${text}"`,
-                history: [],
-                energy,
-                mood
-              })
-            });
-            const data = await res.json();
-            ja = data.translation || data.reply || "翻訳を取得できませんでした。";
-          } catch {
-            ja = "翻訳を取得できませんでした。";
+    function renderHighlighted(el, text, extraWords) {
+      el.textContent = "";
+      var safe = String(text || "");
+      var set = {};
+      var list = FALLBACK_WORDS.concat(Array.isArray(extraWords) ? extraWords : []);
+      var merged = [];
+      for (var i = 0; i < list.length; i++) {
+        var w = String(list[i] || "").trim();
+        if (/^[A-Za-z][A-Za-z'-]*$/.test(w)) {
+          var key = w.toLowerCase();
+          if (!set[key]) {
+            set[key] = true;
+            merged.push(w);
           }
         }
-
-        const trEl = document.createElement("span");
-        trEl.className = "translation";
-        trEl.textContent = `和訳: ${ja}`;
-        div.appendChild(trEl);
-
-        div.dataset.translated = "true";
-        div.classList.add("translated");
-        hint.textContent = `辞書使用済み（-${cost}秒／再タップで表示切替）`;
-        consumeSeconds(
-          cost,
-          `<strong>辞書を使用（-${cost}秒）：</strong> ${words}語分の時間を使って和訳を表示しました。`
-        );
-      });
-
-      chatEl.appendChild(div);
-      chatEl.scrollTop = chatEl.scrollHeight;
-    }
-
-    function renderHearts() {
-      const heartStr = "♥".repeat(energy) + "♡".repeat(MAX_ENERGY - energy);
-      energyTextEl.textContent = heartStr;
-      energyTextEl.setAttribute("aria-label", `エネルギー${MAX_ENERGY}のうち${energy}`);
-      energyTextEl.classList.remove("mid", "low");
-      if (energy <= 1) energyTextEl.classList.add("low");
-      else if (energy <= 3) energyTextEl.classList.add("mid");
-    }
-
-    function updateEnergy(delta) {
-      energy = Math.max(0, Math.min(MAX_ENERGY, energy + delta));
-      renderHearts();
-      if (energy <= 0 && !isFinished) {
-        finishGame("ゲームオーバー：生徒のエネルギーが切れてしまいました。");
+      }
+      merged.sort(function (a, b) { return b.length - a.length; });
+      var re = new RegExp("\\b(?:" + merged.map(escapeRegExp).join("|") + ")\\b", "gi");
+      var last = 0;
+      var m;
+      while ((m = re.exec(safe)) !== null) {
+        if (m.index > last) {
+          el.appendChild(document.createTextNode(safe.slice(last, m.index)));
+        }
+        var span = document.createElement("span");
+        span.className = "target-word";
+        span.textContent = m[0];
+        el.appendChild(span);
+        last = m.index + m[0].length;
+        if (m[0].length === 0) break;
+      }
+      if (last < safe.length) {
+        el.appendChild(document.createTextNode(safe.slice(last)));
       }
     }
 
-    function finishGame(message) {
-      isFinished = true;
-      pendingAssist = null;
-      assistBoxEl.hidden = true;
+    function renderHud() {
+      daysEl.innerHTML = "";
+      for (var i = 0; i < DAYS.length; i++) {
+        var pill = document.createElement("span");
+        pill.className = "day-pill";
+        if (i === dayIndex) pill.className += " active";
+        else if (completedDays[i]) pill.className += " done";
+        pill.textContent = DAYS[i];
+        daysEl.appendChild(pill);
+      }
+      statusBadgeEl.textContent = "[" + DAYS[dayIndex] + "] " + turnsUsed + "/" + MAX_TURNS + "turns";
+      var filled = "";
+      var empty = "";
+      for (var h = 0; h < MAX_ENERGY; h++) {
+        if (h < energy) filled += "♥";
+        else empty += "♡";
+      }
+      heartsEl.textContent = filled + empty;
+    }
+
+    function endDay(message, cleared) {
+      isDayOver = true;
       inputEl.disabled = true;
       sendBtn.disabled = true;
-      const div = document.createElement("div");
-      div.className = "msg ai";
-      div.textContent = message;
-      chatEl.appendChild(div);
-      chatEl.scrollTop = chatEl.scrollHeight;
+      assistBoxEl.hidden = true;
+      if (cleared) completedDays[dayIndex] = true;
+      renderHud();
+      feedbackEl.innerHTML = "<strong>結果：</strong> " + message;
+      if (cleared && dayIndex < DAYS.length - 1) {
+        nextDayBtn.hidden = false;
+      }
     }
 
-    async function sendEnglishMessage(englishText, isAssist = false, assistPenaltySec = 0) {
+    function startDay(idx) {
+      dayIndex = idx;
+      energy = MAX_ENERGY;
+      turnsUsed = 0;
+      history = [];
+      isSending = false;
+      isDayOver = false;
+      pendingEnglish = "";
+      nextDayBtn.hidden = true;
+      assistBoxEl.hidden = true;
+      inputEl.disabled = false;
+      sendBtn.disabled = false;
+      inputEl.value = "";
+      teacherTextEl.textContent = "（まだ返答していません）";
+      feedbackEl.innerHTML =
+        "<strong>" + DAYS[dayIndex] + " 昼休み：</strong> 英語で返答してください。和訳アシストを使うと1ターン消費します。";
+
+      var openings = [
+        "Hi, Sensei. Why are you here?",
+        "Oh, it's you again. Sit down?",
+        "I missed math class. Are you mad?",
+        "Today is quieter here. What do you need?",
+        "Friday already. Do you have a minute?"
+      ];
+      var opening = openings[dayIndex % openings.length];
+      renderHighlighted(studentTextEl, opening, []);
+      history.push({ role: "model", text: opening });
+      renderHud();
+    }
+
+    function consumeTurnForAssist() {
+      turnsUsed = Math.min(MAX_TURNS, turnsUsed + 1);
+      renderHud();
+      if (turnsUsed >= MAX_TURNS) {
+        endDay("和訳でターンを使い切りました。「最初から」か「次の日へ」で続けられます。", false);
+        return false;
+      }
+      return true;
+    }
+
+    async function submitEnglish(englishText, usedAssist) {
       isSending = true;
       sendBtn.disabled = true;
-      const userMsgEl = appendUserMessage(englishText, isAssist);
-
-      if (isAssist && assistPenaltySec > 0) {
-        consumeSeconds(assistPenaltySec);
-        worsenMood();
-        updateEnergy(-1);
-        if (isFinished) {
-          isSending = false;
-          return;
-        }
-      }
+      renderHighlighted(teacherTextEl, englishText, []);
 
       try {
-        const res = await fetch("/api/chat", {
+        var res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             mode: "chat",
             message: englishText,
-            history,
-            energy,
-            mood
+            history: history,
+            energy: energy,
+            day: DAYS[dayIndex],
+            turn: Math.min(MAX_TURNS, turnsUsed + 1)
           })
         });
-        const data = await res.json();
+        var data = await res.json();
         if (!res.ok || data.error) {
-          throw new Error(data.error || `HTTP ${res.status}`);
+          throw new Error(data.error || "HTTP " + res.status);
         }
 
         history.push({ role: "user", text: englishText });
         history.push({ role: "model", text: data.reply });
 
-        applyUserHighlights(userMsgEl, englishText, isAssist, data.targetWordsInUser || []);
-        appendAiMessage(data.reply, data.translation, data.targetWordsInReply || []);
-        setMood(data.mood || mood);
+        renderHighlighted(teacherTextEl, englishText, data.targetWordsInUser || []);
+        renderHighlighted(studentTextEl, data.reply, data.targetWordsInReply || []);
 
-        const delta = Number(data.energyDelta) || 0;
-        const deltaClass = delta > 0 ? "delta-pos" : delta < 0 ? "delta-neg" : "";
-        const deltaSign = delta > 0 ? `+${delta}` : `${delta}`;
-        const wordNote = data.highlightWord ? `（注目語: ${data.highlightWord}）` : "";
-        const assistNote = isAssist
-          ? ` [英訳コスト: -${assistPenaltySec}秒 / ♥-1 / 機嫌ダウン]`
-          : "";
+        var delta = Number(data.energyDelta) || 0;
+        energy = Math.max(0, Math.min(MAX_ENERGY, energy + delta));
+        turnsUsed = Math.min(MAX_TURNS, turnsUsed + 1);
+        renderHud();
+
+        var deltaClass = delta > 0 ? "delta-pos" : delta < 0 ? "delta-neg" : "";
+        var deltaSign = delta > 0 ? "+" + delta : String(delta);
+        var assistTag = usedAssist ? "（和訳で1ターン消費済み）" : "";
 
         feedbackEl.innerHTML =
-          `<strong>あなたの英文への判定 <span class="${deltaClass}">${deltaSign}</span> ${wordNote}${assistNote}：</strong>` +
-          `${data.feedback || "文法の確認を続けましょう。"}`;
+          '<strong>あなたの英文への判定 <span class="' + deltaClass + '">' + deltaSign + "</span>" + assistTag + "：</strong> " +
+          (data.feedback || "文法の確認を続けましょう。");
 
-        updateEnergy(delta);
+        if (energy <= 0) {
+          endDay("エネルギーが0になりました。保健室から退出しました。", false);
+        } else if (turnsUsed >= MAX_TURNS) {
+          endDay(DAYS[dayIndex] + " の5ターン完了！お疲れさまでした。", true);
+        }
       } catch (err) {
-        const isTemporary = /high demand|overloaded|unavailable|429|503/i.test(err.message);
-        feedbackEl.innerHTML = isTemporary
-          ? `<strong>混雑中：</strong> 少し時間を置いてから再送してください。（${err.message}）`
-          : `<strong>通信エラー：</strong> ${err.message}`;
+        var temp = /high demand|overloaded|unavailable|429|503/i.test(err.message);
+        feedbackEl.innerHTML = temp
+          ? "<strong>混雑中：</strong> 少し待ってから再送してください。"
+          : "<strong>通信エラー：</strong> " + err.message;
       } finally {
         isSending = false;
-        if (!isFinished) sendBtn.disabled = false;
+        if (!isDayOver) sendBtn.disabled = false;
       }
     }
 
-    function resetGame() {
-      secondsLeft = INITIAL_SECONDS;
-      energy = MAX_ENERGY;
-      mood = "guarded";
-      history = [];
-      pendingAssist = null;
-      isFinished = false;
-      isSending = false;
-      assistBoxEl.hidden = true;
-      inputEl.disabled = false;
-      sendBtn.disabled = false;
-      inputEl.value = "";
-      chatEl.innerHTML = "";
-      setMood("guarded");
-      feedbackEl.innerHTML =
-        "<strong>受験英語メモ：</strong> あなたの英文を判定します。ターゲット1200級の語彙や理由を足すと +1、ミスや `OK.` だけだと -1。";
-      updateEnergy(0);
-      updateTimerDisplay();
-
-      const opening = "Hi, Sensei. Why are you here?";
-      const openingJa = "あ、先生。なんでここにいるの？";
-      appendAiMessage(opening, openingJa, []);
-      history.push({ role: "model", text: opening });
-    }
-
-    setInterval(() => {
-      if (isFinished) return;
-      consumeSeconds(1);
-    }, 1000);
-
-    formEl.addEventListener("submit", async (e) => {
+    formEl.addEventListener("submit", async function (e) {
       e.preventDefault();
-      if (isFinished || isSending) return;
-      const text = inputEl.value.trim();
+      if (isSending || isDayOver) return;
+      var text = inputEl.value.trim();
       if (!text) return;
 
       if (!hasJapanese(text)) {
         inputEl.value = "";
-        await sendEnglishMessage(text, false, 0);
+        await submitEnglish(text, false);
         return;
       }
 
@@ -566,49 +469,54 @@ function appendAiMessage(text, translation = "", targetWords = []) {
       assistBoxEl.hidden = false;
 
       try {
-        const res = await fetch("/api/chat", {
+        var res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ mode: "translate", message: text })
         });
-        const data = await res.json();
+        var data = await res.json();
         if (!res.ok || data.error || !data.english) {
           throw new Error(data.error || "英訳に失敗しました");
         }
-
-        const words = Math.max(1, Number(data.words) || countWords(data.english));
-        const penaltySec = words * 2;
-        pendingAssist = { english: data.english, penaltySec };
-
+        pendingEnglish = data.english;
         assistTextEl.innerHTML =
-          `<strong>英訳案：</strong> ${data.english}（${words}語）<br>` +
-          `<strong>ペナルティ：</strong> -${penaltySec}秒 / ♥-1 / 相手の機嫌が1段階悪化`;
+          "<strong>和訳アシスト案：</strong> " + data.english + "<br>" +
+          "<strong>コスト：</strong> 1ターン消費（残りターンが減ります）";
         assistBoxEl.hidden = false;
       } catch (err) {
-        assistTextEl.textContent = `英訳エラー: ${err.message}`;
+        assistTextEl.textContent = "英訳エラー: " + err.message;
       } finally {
         isSending = false;
-        if (!isFinished) sendBtn.disabled = false;
+        if (!isDayOver) sendBtn.disabled = false;
       }
     });
 
-    confirmAssistBtn.addEventListener("click", async () => {
-      if (!pendingAssist || isFinished || isSending) return;
-      const { english, penaltySec } = pendingAssist;
-      pendingAssist = null;
+    confirmAssistBtn.addEventListener("click", async function () {
+      if (!pendingEnglish || isSending || isDayOver) return;
+      var english = pendingEnglish;
+      pendingEnglish = "";
       assistBoxEl.hidden = true;
       inputEl.value = "";
-      await sendEnglishMessage(english, true, penaltySec);
+      if (!consumeTurnForAssist()) return;
+      await submitEnglish(english, true);
     });
 
-    cancelAssistBtn.addEventListener("click", () => {
-      pendingAssist = null;
+    cancelAssistBtn.addEventListener("click", function () {
+      pendingEnglish = "";
       assistBoxEl.hidden = true;
       inputEl.focus();
     });
 
-    resetBtn.addEventListener("click", resetGame);
-    resetGame();
+    nextDayBtn.addEventListener("click", function () {
+      if (dayIndex < DAYS.length - 1) startDay(dayIndex + 1);
+    });
+
+    resetBtn.addEventListener("click", function () {
+      completedDays = {};
+      startDay(0);
+    });
+
+    startDay(0);
   </script>
 </body>
 </html>
