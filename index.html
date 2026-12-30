@@ -90,17 +90,6 @@
       font-weight: 700;
       flex-wrap: wrap;
     }
-    .status-badge {
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: var(--leaf-dark);
-      color: #fffdf7;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.85rem;
-      font-weight: 700;
-      box-shadow: 0 3px 0 rgba(43, 86, 58, 0.35);
-      white-space: nowrap;
-    }
     .hearts {
       color: var(--bad);
       font-size: 1.25rem;
@@ -123,15 +112,41 @@
       flex-direction: column;
       justify-content: space-between;
     }
+    .stage-corner {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .status-badge {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--leaf-dark);
+      color: #fffdf7;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: 0 3px 0 rgba(43, 86, 58, 0.35);
+      white-space: nowrap;
+    }
+    .stage-reset {
+      padding: 5px 11px;
+      font-size: 0.8rem;
+      box-shadow: 0 3px 0 #cbb692;
+    }
     .bubbles {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
       gap: 14px;
+      padding-right: 132px;
       z-index: 2;
     }
     .bubble {
-      max-width: 48%;
+      max-width: 49%;
       background: #fffdf7;
       border: 2.5px solid var(--cream-border);
       border-radius: 22px;
@@ -144,13 +159,6 @@
       background: var(--leaf-soft);
       border-color: var(--leaf-border);
     }
-    .target-word {
-      color: #b45309;
-      font-weight: 800;
-      background: rgba(254, 240, 138, 0.65);
-      border-radius: 6px;
-      padding: 0 3px;
-    }
     .hs-word {
       color: var(--vocab-blue);
       font-weight: 800;
@@ -160,7 +168,7 @@
     }
     .sprites {
       position: absolute;
-      inset: 82px 0 0 0;
+      inset: 88px 0 0 0;
       display: flex;
       justify-content: center;
       align-items: flex-end;
@@ -169,7 +177,7 @@
     }
     .sprite-slot {
       width: 186px;
-      height: 232px;
+      height: 226px;
       border-radius: 26px 26px 12px 12px;
       border: 2.5px dashed rgba(133, 115, 92, 0.45);
       background: rgba(255, 253, 247, 0.72);
@@ -245,8 +253,10 @@
       font-size: 0.84rem;
       padding: 3px 9px;
       border-radius: 999px;
-      border: 1px solid var(--cream-border);
-      background: #fffdf7;
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: var(--vocab-blue);
+      font-weight: 700;
     }
     .result-item {
       background: #fffdf7;
@@ -321,15 +331,18 @@
     <div class="hud">
       <div id="days" class="days"></div>
       <div class="stats">
-        <span id="statusBadge" class="status-badge">1/5turns</span>
         <span id="hearts" class="hearts">♥♥♥♥♥</span>
         <button id="resultBtn" class="btn secondary" type="button" hidden>リザルト</button>
         <button id="nextDayBtn" class="btn secondary" type="button" hidden>次の日へ</button>
-        <button id="resetBtn" class="btn secondary" type="button">最初から</button>
       </div>
     </div>
 
     <div class="stage">
+      <div class="stage-corner">
+        <span id="statusBadge" class="status-badge">1/5turns</span>
+        <button id="resetBtn" class="btn secondary stage-reset" type="button">最初から</button>
+      </div>
+
       <div class="bubbles">
         <div class="bubble">
           <div id="studentText">Oh, it's you. Just a quick rest.</div>
@@ -373,7 +386,7 @@
         <button id="closeResultBtn" class="btn secondary" type="button">閉じる</button>
       </div>
       <div>
-        <div class="result-section-title">出てきた英単語（黄＝Target 1200 / 青＝高校レベル語彙）</div>
+        <div class="result-section-title">出てきた英単語（英検・受験レベル：青）</div>
         <div id="wordChips" class="word-chips"></div>
       </div>
       <div>
@@ -457,6 +470,7 @@
     var sessionLogs = [];
     var isSending = false;
     var isDayOver = false;
+    var hasDayResult = false;
 
     var daysEl = document.getElementById("days");
     var statusBadgeEl = document.getElementById("statusBadge");
@@ -509,371 +523,4 @@
 
     function buildWordSet(list) {
       var map = {};
-      for (var i = 0; i < list.length; i++) {
-        map[String(list[i]).toLowerCase()] = true;
-      }
-      return map;
-    }
-
-    var TARGET_SET = buildWordSet(TARGET_WORDS);
-    var HS_SET = buildWordSet(HS_LEVEL_WORDS);
-
-    function buildWordList(baseWords, extraWords) {
-      var set = {};
-      var list = baseWords.concat(Array.isArray(extraWords) ? extraWords : []);
-      var merged = [];
-      for (var i = 0; i < list.length; i++) {
-        var w = String(list[i] || "").trim();
-        if (/^[A-Za-z][A-Za-z'-]*$/.test(w)) {
-          var key = w.toLowerCase();
-          if (!set[key]) {
-            set[key] = true;
-            merged.push(w);
-          }
-        }
-      }
-      merged.sort(function (a, b) { return b.length - a.length; });
-      return merged;
-    }
-
-    function renderHighlighted(el, text, extraWords, cssClass) {
-      el.textContent = "";
-      var safe = String(text || "");
-      var merged = buildWordList(TARGET_WORDS, extraWords);
-      if (merged.length === 0) {
-        el.textContent = safe;
-        return;
-      }
-      var re = new RegExp("\\b(?:" + merged.map(escapeRegExp).join("|") + ")\\b", "gi");
-      var last = 0;
-      var m;
-      while ((m = re.exec(safe)) !== null) {
-        if (m.index > last) {
-          el.appendChild(document.createTextNode(safe.slice(last, m.index)));
-        }
-        var span = document.createElement("span");
-        span.className = cssClass || "target-word";
-        span.textContent = m[0];
-        el.appendChild(span);
-        last = m.index + m[0].length;
-        if (m[0].length === 0) break;
-      }
-      if (last < safe.length) {
-        el.appendChild(document.createTextNode(safe.slice(last)));
-      }
-    }
-
-    function extractUsedWords() {
-      var seen = {};
-      var words = [];
-      for (var i = 0; i < sessionLogs.length; i++) {
-        var en = String(sessionLogs[i].en || "");
-        var tokens = en.match(/\b[A-Za-z][A-Za-z'-]{1,}\b/g) || [];
-        for (var t = 0; t < tokens.length; t++) {
-          var raw = tokens[t];
-          var low = raw.toLowerCase();
-          if (seen[low]) continue;
-          if (TARGET_SET[low] || HS_SET[low]) {
-            seen[low] = true;
-            words.push({ word: low, isTarget: !!TARGET_SET[low] });
-          }
-        }
-      }
-      words.sort(function (a, b) {
-        if (a.isTarget !== b.isTarget) return a.isTarget ? -1 : 1;
-        return a.word.localeCompare(b.word);
-      });
-      return words;
-    }
-
-    function renderDailyResult() {
-      var dayKey = DAYS[dayIndex];
-      resultTitleEl.textContent = dayKey + " リザルト";
-
-      wordChipsEl.innerHTML = "";
-      var usedWords = extractUsedWords();
-      if (usedWords.length === 0) {
-        var none = document.createElement("span");
-        none.className = "word-chip";
-        none.textContent = "記録された英単語はありません";
-        wordChipsEl.appendChild(none);
-      } else {
-        for (var i = 0; i < usedWords.length; i++) {
-          var chip = document.createElement("span");
-          chip.className = "word-chip " + (usedWords[i].isTarget ? "target-word" : "hs-word");
-          chip.textContent = usedWords[i].word;
-          wordChipsEl.appendChild(chip);
-        }
-      }
-
-      translationListEl.innerHTML = "";
-      for (var j = 0; j < sessionLogs.length; j++) {
-        var entry = sessionLogs[j];
-        var item = document.createElement("div");
-        item.className = "result-item";
-
-        var who = document.createElement("div");
-        who.className = "result-who";
-        who.textContent = entry.speaker;
-        item.appendChild(who);
-
-        var ja = document.createElement("div");
-        ja.className = "result-ja";
-        ja.textContent = entry.ja || "（和訳なし）";
-        item.appendChild(ja);
-
-        var en = document.createElement("div");
-        en.className = "result-en";
-        renderHighlighted(en, entry.en, HS_LEVEL_WORDS, "hs-word");
-        item.appendChild(en);
-
-        translationListEl.appendChild(item);
-      }
-    }
-
-    function syncSprites(lastDelta, usedAssist) {
-      var studentMood = "normal";
-      var studentTag = "普通";
-      if (dayIndex === 0 && energy <= 5) {
-        studentMood = "low";
-        studentTag = "塩対応";
-      } else if (energy >= 4) {
-        studentMood = "happy";
-        studentTag = "♪";
-      } else if (energy <= 2) {
-        studentMood = "low";
-        studentTag = "そっけな";
-      }
-      studentSlotEl.setAttribute("data-mood", studentMood);
-      studentMoodTagEl.textContent = studentTag;
-
-      var teacherMood = "normal";
-      var teacherTag = "必死";
-      if (usedAssist || (typeof lastDelta === "number" && lastDelta < 0)) {
-        teacherMood = "low";
-        teacherTag = "冷や汗";
-      } else if (typeof lastDelta === "number" && lastDelta > 0) {
-        teacherMood = "happy";
-        teacherTag = "ホッ";
-      }
-      teacherSlotEl.setAttribute("data-mood", teacherMood);
-      teacherMoodTagEl.textContent = teacherTag;
-    }
-
-    function renderHud() {
-      daysEl.innerHTML = "";
-      for (var i = 0; i < DAYS.length; i++) {
-        var pill = document.createElement("span");
-        pill.className = "day-pill";
-        if (i === dayIndex) pill.className += " active";
-        else if (completedDays[i]) pill.className += " done";
-        pill.textContent = DAYS[i];
-        daysEl.appendChild(pill);
-      }
-      statusBadgeEl.textContent = currentTurn + "/" + MAX_TURNS + "turns";
-      var filled = "";
-      var empty = "";
-      for (var h = 0; h < MAX_ENERGY; h++) {
-        if (h < energy) filled += "♥";
-        else empty += "♡";
-      }
-      heartsEl.textContent = filled + empty;
-      resultBtn.hidden = !isDayOver;
-    }
-
-    function endDay(message, cleared) {
-      isDayOver = true;
-      inputEl.disabled = true;
-      sendBtn.disabled = true;
-      if (cleared) completedDays[dayIndex] = true;
-      renderHud();
-      renderDailyResult();
-      resultPanelEl.hidden = false;
-      feedbackEl.innerHTML = "<strong>結果：</strong> " + message;
-      if (cleared && dayIndex < DAYS.length - 1) {
-        nextDayBtn.hidden = false;
-      }
-    }
-
-    function startDay(idx) {
-      dayIndex = idx;
-      energy = INITIAL_ENERGY;
-      currentTurn = 1;
-      chatHistory = [];
-      sessionLogs = [];
-      isSending = false;
-      isDayOver = false;
-      nextDayBtn.hidden = true;
-      resultPanelEl.hidden = true;
-      inputEl.disabled = false;
-      sendBtn.disabled = false;
-      inputEl.value = "";
-      teacherTextEl.textContent = "...";
-      feedbackEl.innerHTML =
-        "<strong>" + DAYS[dayIndex] + " 昼休み：</strong> 英語で返答してください。日本語で入力すると和訳アシストとして1ターン消費します。";
-
-      var opening = pickOpening(DAYS[dayIndex]);
-      renderHighlighted(studentTextEl, opening.en, [], "target-word");
-      chatHistory.push({ role: "model", text: opening.en });
-      sessionLogs.push({ speaker: "生徒（開始）", en: opening.en, ja: opening.ja });
-      renderHud();
-      syncSprites(0, false);
-    }
-
-    async function translateToJapanese(text) {
-      var res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: "translate", message: text })
-      });
-      var data = await readJsonSafe(res);
-      if (!res.ok || data.error) {
-        throw new Error(data.error || "和訳に失敗しました");
-      }
-      return {
-        english: data.english || text,
-        japanese: data.japanese || ""
-      };
-    }
-
-    async function submitEnglish(englishText, usedAssist, assistJa) {
-      isSending = true;
-      sendBtn.disabled = true;
-      renderHighlighted(teacherTextEl, englishText, [], "target-word");
-
-      try {
-        var res = await fetch("/api/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            mode: "chat",
-            message: englishText,
-            history: chatHistory.slice(-4),
-            energy: energy,
-            maxEnergy: MAX_ENERGY,
-            day: DAYS[dayIndex],
-            turn: currentTurn
-          })
-        });
-        var data = await readJsonSafe(res);
-        if (!res.ok || data.error) {
-          throw new Error(data.error || "HTTP " + res.status);
-        }
-
-        chatHistory.push({ role: "user", text: englishText });
-        chatHistory.push({ role: "model", text: data.reply });
-
-        var userJa = data.userJa || assistJa || "";
-        sessionLogs.push({
-          speaker: "先生（Turn " + currentTurn + (usedAssist ? "・和訳" : "") + "）",
-          en: englishText,
-          ja: userJa
-        });
-        sessionLogs.push({
-          speaker: "生徒（Turn " + currentTurn + "）",
-          en: data.reply,
-          ja: data.replyJa || ""
-        });
-
-        renderHighlighted(teacherTextEl, englishText, data.targetWordsInUser || [], "target-word");
-        renderHighlighted(studentTextEl, data.reply, data.targetWordsInReply || [], "target-word");
-
-        var delta = Number(data.energyDelta) || 0;
-        energy = Math.max(0, Math.min(MAX_ENERGY, energy + delta));
-        syncSprites(delta, usedAssist);
-
-        var deltaClass = delta > 0 ? "delta-pos" : delta < 0 ? "delta-neg" : "";
-        var deltaSign = delta > 0 ? "+" + delta : String(delta);
-        var assistTag = usedAssist ? "（和訳アシストで1ターン消費）" : "";
-
-        feedbackEl.innerHTML =
-          '<strong>あなたの英文への判定 <span class="' + deltaClass + '">' + deltaSign + "</span>" + assistTag + "：</strong> " +
-          (data.feedback || "文法の確認を続けましょう。");
-
-        if (energy <= 0) {
-          renderHud();
-          endDay("エネルギーが0になりました。保健室から退出しました。", false);
-          return;
-        }
-
-        if (currentTurn >= MAX_TURNS) {
-          renderHud();
-          endDay(DAYS[dayIndex] + " の5ターン完了！本日のリザルトを表示しています。", true);
-          return;
-        }
-
-        currentTurn += 1;
-        renderHud();
-      } catch (err) {
-        var temp = /high demand|overloaded|unavailable|429|503/i.test(err.message);
-        feedbackEl.innerHTML = temp
-          ? "<strong>混雑中：</strong> 少し待ってから再送してください。"
-          : "<strong>通信エラー：</strong> " + err.message;
-      } finally {
-        isSending = false;
-        if (!isDayOver) sendBtn.disabled = false;
-      }
-    }
-
-    formEl.addEventListener("submit", async function (e) {
-      e.preventDefault();
-      if (isSending || isDayOver) return;
-      var text = inputEl.value.trim();
-      if (!text) return;
-
-      inputEl.value = "";
-
-      if (!hasJapanese(text)) {
-        await submitEnglish(text, false, "");
-        return;
-      }
-
-      isSending = true;
-      sendBtn.disabled = true;
-      teacherTextEl.textContent = "和訳中...";
-
-      try {
-        var translated = await translateToJapanese(text);
-        if (currentTurn >= MAX_TURNS) {
-          renderHighlighted(teacherTextEl, translated.english, [], "target-word");
-          sessionLogs.push({
-            speaker: "先生（Turn " + currentTurn + "・和訳）",
-            en: translated.english,
-            ja: text
-          });
-          endDay("和訳アシストでターンを使い切りました。「最初から」か「次の日へ」で続けられます。", false);
-          return;
-        }
-        currentTurn += 1;
-        renderHud();
-        await submitEnglish(translated.english, true, text);
-      } catch (err) {
-        feedbackEl.innerHTML = "<strong>和訳エラー：</strong> " + err.message;
-        isSending = false;
-        if (!isDayOver) sendBtn.disabled = false;
-      }
-    });
-
-    resultBtn.addEventListener("click", function () {
-      if (!isDayOver) return;
-      renderDailyResult();
-      resultPanelEl.hidden = !resultPanelEl.hidden;
-    });
-
-    closeResultBtn.addEventListener("click", function () {
-      resultPanelEl.hidden = true;
-    });
-
-    nextDayBtn.addEventListener("click", function () {
-      if (dayIndex < DAYS.length - 1) startDay(dayIndex + 1);
-    });
-
-    resetBtn.addEventListener("click", function () {
-      completedDays = {};
-      startDay(0);
-    });
-
-    startDay(0);
-  </script>
-</body>
-</html>
+      for (var i
