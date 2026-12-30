@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title></title>
+  <title>保健室の昼休み - 5ターン英語ADV</title>
   <style>
     :root {
       --bg: #f6efe2;
@@ -103,14 +103,12 @@
     }
     .hearts {
       color: var(--bad);
-      font-size: 1.15rem;
-      letter-spacing: 0.04em;
+      font-size: 1.25rem;
+      letter-spacing: 0.08em;
       background: #fffdf7;
-      padding: 3px 10px;
+      padding: 2px 10px;
       border-radius: 999px;
       border: 2px solid var(--cream-border);
-      max-width: 100%;
-      overflow-x: auto;
       white-space: nowrap;
     }
     .stage {
@@ -298,7 +296,7 @@
       <div id="days" class="days"></div>
       <div class="stats">
         <span id="statusBadge" class="status-badge">1/5turns</span>
-        <span id="hearts" class="hearts">♥♥♥♥♥♡♡♡</span>
+        <span id="hearts" class="hearts">♥♥♥♥♥</span>
         <button id="reviewBtn" class="btn secondary" type="button">今日の復習</button>
         <button id="nextDayBtn" class="btn secondary" type="button" hidden>次の日へ</button>
         <button id="resetBtn" class="btn secondary" type="button">最初から</button>
@@ -308,7 +306,7 @@
     <div class="stage">
       <div class="bubbles">
         <div class="bubble">
-          <div id="studentText"></div>
+          <div id="studentText">Don't come closer. Why are you here?</div>
         </div>
         <div class="bubble teacher">
           <div id="teacherText">...</div>
@@ -359,7 +357,7 @@
 
   <script>
     var DAYS = ["mon", "tue", "wed", "thu", "fri"];
-    var MAX_ENERGY = 8;
+    var MAX_ENERGY = 5;
     var INITIAL_ENERGY = 5;
     var MAX_TURNS = 5;
 
@@ -507,7 +505,7 @@
       if (dayIndex === 0 && energy <= 5) {
         studentMood = "low";
         studentTag = "警戒";
-      } else if (energy >= 6) {
+      } else if (energy >= 4) {
         studentMood = "happy";
         studentTag = "♪";
       } else if (energy <= 2) {
@@ -590,4 +588,165 @@
       ];
       var opening = openings[dayIndex % openings.length];
       renderHighlighted(studentTextEl, opening.en, [], "target-word");
-      chatHistory.push({ role: "model", text: opening.
+      chatHistory.push({ role: "model", text: opening.en });
+      sessionLogs.push({ speaker: "生徒（開始）", en: opening.en, ja: opening.ja });
+      renderHud();
+      syncSprites(0, false);
+    }
+
+    async function translateToJapanese(text) {
+      var res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "translate", message: text })
+      });
+      var data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(data.error || "和訳に失敗しました");
+      }
+      return {
+        english: data.english || text,
+        japanese: data.japanese || ""
+      };
+    }
+
+    async function submitEnglish(englishText, usedAssist, assistJa) {
+      isSending = true;
+      sendBtn.disabled = true;
+      renderHighlighted(teacherTextEl, englishText, [], "target-word");
+
+      try {
+        var res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: "chat",
+            message: englishText,
+            history: chatHistory,
+            energy: energy,
+            maxEnergy: MAX_ENERGY,
+            day: DAYS[dayIndex],
+            turn: currentTurn
+          })
+        });
+        var data = await res.json();
+        if (!res.ok || data.error) {
+          throw new Error(data.error || "HTTP " + res.status);
+        }
+
+        chatHistory.push({ role: "user", text: englishText });
+        chatHistory.push({ role: "model", text: data.reply });
+
+        var userJa = data.userJa || assistJa || "";
+        sessionLogs.push({
+          speaker: "先生（Turn " + currentTurn + (usedAssist ? "・和訳" : "") + "）",
+          en: englishText,
+          ja: userJa
+        });
+        sessionLogs.push({
+          speaker: "生徒（Turn " + currentTurn + "）",
+          en: data.reply,
+          ja: data.replyJa || ""
+        });
+
+        renderHighlighted(teacherTextEl, englishText, data.targetWordsInUser || [], "target-word");
+        renderHighlighted(studentTextEl, data.reply, data.targetWordsInReply || [], "target-word");
+
+        var delta = Number(data.energyDelta) || 0;
+        energy = Math.max(0, Math.min(MAX_ENERGY, energy + delta));
+        syncSprites(delta, usedAssist);
+
+        var deltaClass = delta > 0 ? "delta-pos" : delta < 0 ? "delta-neg" : "";
+        var deltaSign = delta > 0 ? "+" + delta : String(delta);
+        var assistTag = usedAssist ? "（和訳アシストで1ターン消費）" : "";
+
+        feedbackEl.innerHTML =
+          '<strong>あなたの英文への判定 <span class="' + deltaClass + '">' + deltaSign + "</span>" + assistTag + "：</strong> " +
+          (data.feedback || "文法の確認を続けましょう。");
+
+        if (energy <= 0) {
+          renderHud();
+          endDay("エネルギーが0になりました。保健室から退出しました。", false);
+          return;
+        }
+
+        if (currentTurn >= MAX_TURNS) {
+          renderHud();
+          endDay(DAYS[dayIndex] + " の5ターン完了！今日の復習一覧を開いています。", true);
+          return;
+        }
+
+        currentTurn += 1;
+        renderHud();
+      } catch (err) {
+        var temp = /high demand|overloaded|unavailable|429|503/i.test(err.message);
+        feedbackEl.innerHTML = temp
+          ? "<strong>混雑中：</strong> 少し待ってから再送してください。"
+          : "<strong>通信エラー：</strong> " + err.message;
+      } finally {
+        isSending = false;
+        if (!isDayOver) sendBtn.disabled = false;
+      }
+    }
+
+    formEl.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (isSending || isDayOver) return;
+      var text = inputEl.value.trim();
+      if (!text) return;
+
+      inputEl.value = "";
+
+      if (!hasJapanese(text)) {
+        await submitEnglish(text, false, "");
+        return;
+      }
+
+      isSending = true;
+      sendBtn.disabled = true;
+      teacherTextEl.textContent = "和訳中...";
+
+      try {
+        var translated = await translateToJapanese(text);
+        if (currentTurn >= MAX_TURNS) {
+          renderHighlighted(teacherTextEl, translated.english, [], "target-word");
+          sessionLogs.push({
+            speaker: "先生（Turn " + currentTurn + "・和訳）",
+            en: translated.english,
+            ja: text
+          });
+          endDay("和訳アシストでターンを使い切りました。「最初から」か「次の日へ」で続けられます。", false);
+          return;
+        }
+        currentTurn += 1;
+        renderHud();
+        await submitEnglish(translated.english, true, text);
+      } catch (err) {
+        feedbackEl.innerHTML = "<strong>和訳エラー：</strong> " + err.message;
+        isSending = false;
+        if (!isDayOver) sendBtn.disabled = false;
+      }
+    });
+
+    reviewBtn.addEventListener("click", function () {
+      renderReviewList();
+      reviewPanelEl.hidden = !reviewPanelEl.hidden;
+    });
+
+    closeReviewBtn.addEventListener("click", function () {
+      reviewPanelEl.hidden = true;
+    });
+
+    nextDayBtn.addEventListener("click", function () {
+      if (dayIndex < DAYS.length - 1) startDay(dayIndex + 1);
+    });
+
+    resetBtn.addEventListener("click", function () {
+      completedDays = {};
+      startDay(0);
+    });
+
+    startDay(0);
+  </script>
+</body>
+</html>
