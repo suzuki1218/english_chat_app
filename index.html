@@ -309,6 +309,21 @@
     }
     .delta-pos { color: var(--good); }
     .delta-neg { color: var(--bad); }
+    .stage-corner {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+    .stage-reset {
+      padding: 5px 11px;
+      font-size: 0.8rem;
+      box-shadow: 0 3px 0 #cbb692;
+    }
   </style>
 </head>
 <body>
@@ -320,7 +335,7 @@
         <span id="hearts" class="hearts">♥♥♥♥♥</span>
         <button id="resultBtn" class="btn secondary" type="button" hidden>リザルト</button>
         <button id="nextDayBtn" class="btn secondary" type="button" hidden>次の日へ</button>
-        <button id="resetBtn" class="btn secondary" type="button">最初から</button>
+        
       </div>
     </div>
 
@@ -356,6 +371,11 @@
           <span id="teacherMoodTag" class="mood-tag">必死</span>
         </div>
       </div>
+      <div class="stage-corner">
+        <span id="statusBadge" class="status-badge">1/5turns</span>
+        <button id="resetBtn" class="btn secondary stage-reset" type="button">最初から</button>
+      </div>
+    </div>
     </div>
 
     <div id="feedbackBox" class="feedback">
