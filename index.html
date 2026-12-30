@@ -23,6 +23,7 @@
       --shadow: 0 8px 0 rgba(166, 143, 110, 0.22);
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body {
       margin: 0;
       font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", system-ui, -apple-system, sans-serif;
@@ -63,6 +64,7 @@
       display: flex;
       gap: 6px;
       flex-wrap: wrap;
+      align-items: center;
     }
     .day-pill {
       padding: 5px 11px;
@@ -72,6 +74,7 @@
       background: #e9dec9;
       color: var(--muted);
       border: 2px solid transparent;
+      white-space: nowrap;
     }
     .day-pill.active {
       background: var(--leaf);
@@ -329,7 +332,13 @@
 <body>
   <div class="app">
     <div class="hud">
-      <div id="days" class="days"></div>
+      <div id="days" class="days">
+        <span class="day-pill active">mon</span>
+        <span class="day-pill">tue</span>
+        <span class="day-pill">wed</span>
+        <span class="day-pill">thu</span>
+        <span class="day-pill">fri</span>
+      </div>
       <div class="stats">
         <span id="hearts" class="hearts">♥♥♥♥♥</span>
         <button id="resultBtn" class="btn secondary" type="button" hidden>リザルト</button>
@@ -365,162 +374,4 @@
         </div>
         <div id="teacherSlot" class="sprite-slot" data-mood="normal">
           <svg viewBox="0 0 180 220" width="100%" height="100%" aria-label="先生">
-            <circle cx="90" cy="70" r="35" fill="#fce4c4" stroke="#6b533b" stroke-width="3" />
-            <path d="M34 212 C40 140, 140 140, 146 212 Z" fill="#a7c97a" stroke="#5b753b" stroke-width="3" />
-            <circle cx="77" cy="68" r="4.5" fill="#4a3c2c" />
-            <circle cx="103" cy="68" r="4.5" fill="#4a3c2c" />
-            <line x1="78" y1="88" x2="102" y2="88" stroke="#4a3c2c" stroke-width="3" stroke-linecap="round" />
-          </svg>
-          <span id="teacherMoodTag" class="mood-tag">必死</span>
-        </div>
-      </div>
-    </div>
-
-    <div id="feedbackBox" class="feedback">
-      <strong>解説：</strong> 英語で返答してください。日本語で入力すると和訳アシストとして1ターン消費します。
-    </div>
-
-    <section id="resultPanel" class="result-panel" hidden>
-      <div class="result-header">
-        <span id="resultTitle">本日のリザルト</span>
-        <button id="closeResultBtn" class="btn secondary" type="button">閉じる</button>
-      </div>
-      <div>
-        <div class="result-section-title">出てきた英単語（英検・受験レベル：青）</div>
-        <div id="wordChips" class="word-chips"></div>
-      </div>
-      <div>
-        <div class="result-section-title">全文和訳</div>
-        <div id="translationList"></div>
-      </div>
-    </section>
-
-    <form id="form" class="composer">
-      <input id="input" type="text" placeholder="英語で入力（日本語入力は1ターン消費して和訳送信）" autocomplete="off" required />
-      <button id="sendBtn" class="btn" type="submit">送信</button>
-    </form>
-  </div>
-
-  <script>
-    var DAYS = ["mon", "tue", "wed", "thu", "fri"];
-    var MAX_ENERGY = 5;
-    var INITIAL_ENERGY = 5;
-    var MAX_TURNS = 5;
-
-    var OPENING_POOL = {
-      mon: [
-        { en: "Oh, it's you. Just a quick rest.", ja: "あ、先生か。ちょっと休んでるだけ。" },
-        { en: "Fine, I'm here. Keep it brief.", ja: "まあ、ここにいるよ。手短にね。" },
-        { en: "Not sick, just tired. Okay?", ja: "病気じゃないし、疲れてるだけ。いい？" },
-        { en: "Lunch break. Do you need something?", ja: "昼休みだよ。なんか用？" }
-      ],
-      tue: [
-        { en: "Back again? The bed is comfy.", ja: "また来たの？このベッド、寝心地いいよ。" },
-        { en: "I told the nurse I'm fine. Mostly.", ja: "保健の先生には大丈夫って言った。だいたいね。" },
-        { en: "Quiet room, huh? Sit if you want.", ja: "静かだよね。座るならどうぞ。" },
-        { en: "Today's no different. What's up?", ja: "今日もいつも通り。どうしたの？" }
-      ],
-      wed: [
-        { en: "Skipped math. Still not in the mood.", ja: "数学はサボった。まだその気分じゃない。" },
-        { en: "My head feels a bit heavy today.", ja: "今日はちょっと頭が重いかな。" },
-        { en: "You brought notes? That's... okay, I guess.", ja: "プリント持ってきたの？まあ、いいけど。" },
-        { en: "Midweek already. Anything new?", ja: "もう水曜か。何か変わったことあった？" }
-      ],
-      thu: [
-        { en: "Hey. Still trying your English?", ja: "あ、先生。まだ英語がんばってるんだ。" },
-        { en: "It's cooler in here than the hallway.", ja: "廊下よりこっちの方が涼しいね。" },
-        { en: "I might go back for sixth period.", ja: "6限からは戻ろうかなって思ってる。" },
-        { en: "Want some water? There's a cup.", ja: "水飲む？コップあるよ。" }
-      ],
-      fri: [
-        { en: "Friday. You actually survived the week.", ja: "金曜日だね。1週間よくもったじゃん。" },
-        { en: "Better today. Thanks for checking in.", ja: "今日はマシ。気にかけてくれてありがと。" },
-        { en: "Any plans after school, teach?", ja: "放課後の予定はあるの、先生？" },
-        { en: "See, talking wasn't so bad after all.", ja: "ほら、話してみたら意外と平気でしょ。" }
-      ]
-    };
-
-    var TARGET_WORDS = [
-      "absent", "appreciate", "avoid", "suggest", "attend", "hesitate",
-      "notice", "require", "support", "concern", "consider", "mention",
-      "improve", "encourage", "comfortable", "anxious", "nervous", "honest",
-      "explain", "prepare", "recover", "situation", "reason", "effort"
-    ];
-
-    var HS_LEVEL_WORDS = TARGET_WORDS.concat([
-      "advice", "afraid", "alone", "already", "always", "angry", "answer",
-      "arrive", "ask", "believe", "borrow", "bother", "care", "chance",
-      "change", "check", "choose", "class", "clear", "decide", "difficult",
-      "during", "enough", "especially", "example", "experience", "feel",
-      "finally", "forget", "happen", "healthy", "helpful", "hope", "important",
-      "instead", "interest", "invite", "kind", "leave", "listen", "matter",
-      "maybe", "mean", "miss", "mistake", "need", "often", "open", "patient",
-      "problem", "promise", "quiet", "ready", "remember", "reply", "rest",
-      "return", "safe", "schedule", "seem", "serious", "share", "sleep",
-      "spend", "start", "stay", "stress", "study", "talk", "tired", "try",
-      "understand", "usually", "visit", "wait", "worry"
-    ]);
-
-    var dayIndex = 0;
-    var completedDays = {};
-    var lastOpeningByDay = {};
-    var energy = INITIAL_ENERGY;
-    var currentTurn = 1;
-    var chatHistory = [];
-    var sessionLogs = [];
-    var isSending = false;
-    var isDayOver = false;
-    var hasDayResult = false;
-
-    var daysEl = document.getElementById("days");
-    var statusBadgeEl = document.getElementById("statusBadge");
-    var heartsEl = document.getElementById("hearts");
-    var studentTextEl = document.getElementById("studentText");
-    var teacherTextEl = document.getElementById("teacherText");
-    var studentSlotEl = document.getElementById("studentSlot");
-    var teacherSlotEl = document.getElementById("teacherSlot");
-    var studentMoodTagEl = document.getElementById("studentMoodTag");
-    var teacherMoodTagEl = document.getElementById("teacherMoodTag");
-    var feedbackEl = document.getElementById("feedbackBox");
-    var resultPanelEl = document.getElementById("resultPanel");
-    var resultTitleEl = document.getElementById("resultTitle");
-    var wordChipsEl = document.getElementById("wordChips");
-    var translationListEl = document.getElementById("translationList");
-    var resultBtn = document.getElementById("resultBtn");
-    var closeResultBtn = document.getElementById("closeResultBtn");
-    var nextDayBtn = document.getElementById("nextDayBtn");
-    var resetBtn = document.getElementById("resetBtn");
-    var formEl = document.getElementById("form");
-    var inputEl = document.getElementById("input");
-    var sendBtn = document.getElementById("sendBtn");
-
-    function hasJapanese(text) {
-      return /[\u3040-\u30ff\u3400-\u9fff]/.test(String(text || ""));
-    }
-
-    function escapeRegExp(str) {
-      return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    }
-
-    async function readJsonSafe(res) {
-      var raw = await res.text();
-      try {
-        return raw ? JSON.parse(raw) : {};
-      } catch (e) {
-        return { error: raw.slice(0, 200) || ("HTTP " + res.status) };
-      }
-    }
-
-    function pickOpening(dayKey) {
-      var pool = OPENING_POOL[dayKey] || OPENING_POOL.mon;
-      var prevEn = lastOpeningByDay[dayKey];
-      var candidates = pool.filter(function (item) { return item.en !== prevEn; });
-      var list = candidates.length > 0 ? candidates : pool;
-      var chosen = list[Math.floor(Math.random() * list.length)];
-      lastOpeningByDay[dayKey] = chosen.en;
-      return chosen;
-    }
-
-    function buildWordSet(list) {
-      var map = {};
-      for (var i
+            <circle cx="90" cy="70" r
