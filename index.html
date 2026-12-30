@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title> </title>
+  <title></title>
   <style>
     :root {
       --bg: #eef2f6;
@@ -12,6 +12,8 @@
       --text: #1f2937;
       --muted: #64748b;
       --accent: #2563eb;
+      --teacher-bg: #dcfce7;
+      --teacher-border: #86efac;
       --good: #16a34a;
       --bad: #dc2626;
       --border: #cbd5e1;
@@ -101,15 +103,11 @@
       border-radius: 14px;
       padding: 10px 14px;
       line-height: 1.5;
-      min-height: 64px;
+      min-height: 60px;
     }
-    .bubble.teacher { border-color: #93c5fd; }
-    .speaker {
-      display: block;
-      font-size: 0.75rem;
-      font-weight: 700;
-      color: var(--muted);
-      margin-bottom: 4px;
+    .bubble.teacher {
+      background: rgba(220, 252, 231, 0.96);
+      border-color: var(--teacher-border);
     }
     .target-word { color: #b45309; font-weight: 700; }
     .sprites {
@@ -142,16 +140,6 @@
       object-position: top;
       display: block;
     }
-    .assist-box {
-      border: 1px solid #fca5a5;
-      background: #fef2f2;
-      border-radius: 10px;
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      font-size: 0.92rem;
-    }
     .feedback {
       border-left: 4px solid var(--accent);
       background: #f8fafc;
@@ -178,7 +166,6 @@
       color: #fff;
     }
     .btn.secondary { background: #e2e8f0; color: var(--text); }
-    .btn.danger { background: var(--bad); color: #fff; }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .delta-pos { color: var(--good); }
     .delta-neg { color: var(--bad); }
@@ -189,7 +176,7 @@
     <div class="hud">
       <div id="days" class="days"></div>
       <div class="stats">
-        <span id="statusBadge" class="status-badge">[mon] 0/5turns</span>
+        <span id="statusBadge" class="status-badge">[mon] 1/5turns</span>
         <span id="hearts" class="hearts">♥♥♥♥♥</span>
         <button id="nextDayBtn" class="btn secondary" type="button" hidden>次の日へ</button>
         <button id="resetBtn" class="btn secondary" type="button">最初から</button>
@@ -199,12 +186,10 @@
     <div class="stage">
       <div class="bubbles">
         <div class="bubble">
-          <span class="speaker">生徒（保健室）</span>
           <div id="studentText"></div>
         </div>
         <div class="bubble teacher">
-          <span class="speaker">先生（あなた）</span>
-          <div id="teacherText">（まだ返答していません）</div>
+          <div id="teacherText">...</div>
         </div>
       </div>
 
@@ -220,20 +205,12 @@
       </div>
     </div>
 
-    <div id="assistBox" class="assist-box" hidden>
-      <div id="assistText"></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button id="confirmAssistBtn" class="btn danger" type="button">1ターン消費して英訳送信</button>
-        <button id="cancelAssistBtn" class="btn secondary" type="button">やめて自力で書く</button>
-      </div>
-    </div>
-
     <div id="feedbackBox" class="feedback">
-      <strong>解説：</strong> 英語で返答してください。日本語で和訳アシストを使うと<strong>1ターン消費</strong>します。
+      <strong>解説：</strong> 英語で返答してください。日本語で入力すると和訳アシストとして1ターン消費します。
     </div>
 
     <form id="form" class="composer">
-      <input id="input" type="text" placeholder="英語で入力（日本語を打つと1ターン消費で英訳アシスト）" autocomplete="off" required />
+      <input id="input" type="text" placeholder="英語で入力（日本語入力は1ターン消費して和訳送信）" autocomplete="off" required />
       <button id="sendBtn" class="btn" type="submit">送信</button>
     </form>
   </div>
@@ -253,11 +230,10 @@
     var dayIndex = 0;
     var completedDays = {};
     var energy = MAX_ENERGY;
-    var turnsUsed = 0;
-    var history = [];
+    var currentTurn = 1;
+    var chatHistory = [];
     var isSending = false;
     var isDayOver = false;
-    var pendingEnglish = "";
 
     var daysEl = document.getElementById("days");
     var statusBadgeEl = document.getElementById("statusBadge");
@@ -265,10 +241,6 @@
     var studentTextEl = document.getElementById("studentText");
     var teacherTextEl = document.getElementById("teacherText");
     var feedbackEl = document.getElementById("feedbackBox");
-    var assistBoxEl = document.getElementById("assistBox");
-    var assistTextEl = document.getElementById("assistText");
-    var confirmAssistBtn = document.getElementById("confirmAssistBtn");
-    var cancelAssistBtn = document.getElementById("cancelAssistBtn");
     var nextDayBtn = document.getElementById("nextDayBtn");
     var resetBtn = document.getElementById("resetBtn");
     var formEl = document.getElementById("form");
@@ -329,7 +301,7 @@
         pill.textContent = DAYS[i];
         daysEl.appendChild(pill);
       }
-      statusBadgeEl.textContent = "[" + DAYS[dayIndex] + "] " + turnsUsed + "/" + MAX_TURNS + "turns";
+      statusBadgeEl.textContent = "[" + DAYS[dayIndex] + "] " + currentTurn + "/" + MAX_TURNS + "turns";
       var filled = "";
       var empty = "";
       for (var h = 0; h < MAX_ENERGY; h++) {
@@ -343,7 +315,6 @@
       isDayOver = true;
       inputEl.disabled = true;
       sendBtn.disabled = true;
-      assistBoxEl.hidden = true;
       if (cleared) completedDays[dayIndex] = true;
       renderHud();
       feedbackEl.innerHTML = "<strong>結果：</strong> " + message;
@@ -355,19 +326,17 @@
     function startDay(idx) {
       dayIndex = idx;
       energy = MAX_ENERGY;
-      turnsUsed = 0;
-      history = [];
+      currentTurn = 1;
+      chatHistory = [];
       isSending = false;
       isDayOver = false;
-      pendingEnglish = "";
       nextDayBtn.hidden = true;
-      assistBoxEl.hidden = true;
       inputEl.disabled = false;
       sendBtn.disabled = false;
       inputEl.value = "";
-      teacherTextEl.textContent = "（まだ返答していません）";
+      teacherTextEl.textContent = "...";
       feedbackEl.innerHTML =
-        "<strong>" + DAYS[dayIndex] + " 昼休み：</strong> 英語で返答してください。和訳アシストを使うと1ターン消費します。";
+        "<strong>" + DAYS[dayIndex] + " 昼休み：</strong> 英語で返答してください。日本語で入力すると和訳アシストとして1ターン消費します。";
 
       var openings = [
         "Hi, Sensei. Why are you here?",
@@ -378,18 +347,21 @@
       ];
       var opening = openings[dayIndex % openings.length];
       renderHighlighted(studentTextEl, opening, []);
-      history.push({ role: "model", text: opening });
+      chatHistory.push({ role: "model", text: opening });
       renderHud();
     }
 
-    function consumeTurnForAssist() {
-      turnsUsed = Math.min(MAX_TURNS, turnsUsed + 1);
-      renderHud();
-      if (turnsUsed >= MAX_TURNS) {
-        endDay("和訳でターンを使い切りました。「最初から」か「次の日へ」で続けられます。", false);
-        return false;
+    async function translateJapanese(jpText) {
+      var res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "translate", message: jpText })
+      });
+      var data = await res.json();
+      if (!res.ok || data.error || !data.english) {
+        throw new Error(data.error || "英訳に失敗しました");
       }
-      return true;
+      return data.english;
     }
 
     async function submitEnglish(englishText, usedAssist) {
@@ -404,10 +376,10 @@
           body: JSON.stringify({
             mode: "chat",
             message: englishText,
-            history: history,
+            history: chatHistory,
             energy: energy,
             day: DAYS[dayIndex],
-            turn: Math.min(MAX_TURNS, turnsUsed + 1)
+            turn: currentTurn
           })
         });
         var data = await res.json();
@@ -415,30 +387,37 @@
           throw new Error(data.error || "HTTP " + res.status);
         }
 
-        history.push({ role: "user", text: englishText });
-        history.push({ role: "model", text: data.reply });
+        chatHistory.push({ role: "user", text: englishText });
+        chatHistory.push({ role: "model", text: data.reply });
 
         renderHighlighted(teacherTextEl, englishText, data.targetWordsInUser || []);
         renderHighlighted(studentTextEl, data.reply, data.targetWordsInReply || []);
 
         var delta = Number(data.energyDelta) || 0;
         energy = Math.max(0, Math.min(MAX_ENERGY, energy + delta));
-        turnsUsed = Math.min(MAX_TURNS, turnsUsed + 1);
-        renderHud();
 
         var deltaClass = delta > 0 ? "delta-pos" : delta < 0 ? "delta-neg" : "";
         var deltaSign = delta > 0 ? "+" + delta : String(delta);
-        var assistTag = usedAssist ? "（和訳で1ターン消費済み）" : "";
+        var assistTag = usedAssist ? "（和訳アシストで1ターン消費）" : "";
 
         feedbackEl.innerHTML =
           '<strong>あなたの英文への判定 <span class="' + deltaClass + '">' + deltaSign + "</span>" + assistTag + "：</strong> " +
           (data.feedback || "文法の確認を続けましょう。");
 
         if (energy <= 0) {
+          renderHud();
           endDay("エネルギーが0になりました。保健室から退出しました。", false);
-        } else if (turnsUsed >= MAX_TURNS) {
-          endDay(DAYS[dayIndex] + " の5ターン完了！お疲れさまでした。", true);
+          return;
         }
+
+        if (currentTurn >= MAX_TURNS) {
+          renderHud();
+          endDay(DAYS[dayIndex] + " の5ターン完了！お疲れさまでした。", true);
+          return;
+        }
+
+        currentTurn += 1;
+        renderHud();
       } catch (err) {
         var temp = /high demand|overloaded|unavailable|429|503/i.test(err.message);
         feedbackEl.innerHTML = temp
@@ -456,55 +435,32 @@
       var text = inputEl.value.trim();
       if (!text) return;
 
+      inputEl.value = "";
+
       if (!hasJapanese(text)) {
-        inputEl.value = "";
         await submitEnglish(text, false);
         return;
       }
 
       isSending = true;
       sendBtn.disabled = true;
-      assistBoxEl.hidden = true;
-      assistTextEl.textContent = "日本語を英語に変換中...";
-      assistBoxEl.hidden = false;
+      teacherTextEl.textContent = "和訳中...";
 
       try {
-        var res = await fetch("/api/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ mode: "translate", message: text })
-        });
-        var data = await res.json();
-        if (!res.ok || data.error || !data.english) {
-          throw new Error(data.error || "英訳に失敗しました");
+        var english = await translateJapanese(text);
+        if (currentTurn >= MAX_TURNS) {
+          renderHighlighted(teacherTextEl, english, []);
+          endDay("和訳アシストでターンを使い切りました。「最初から」か「次の日へ」で続けられます。", false);
+          return;
         }
-        pendingEnglish = data.english;
-        assistTextEl.innerHTML =
-          "<strong>和訳アシスト案：</strong> " + data.english + "<br>" +
-          "<strong>コスト：</strong> 1ターン消費（残りターンが減ります）";
-        assistBoxEl.hidden = false;
+        currentTurn += 1;
+        renderHud();
+        await submitEnglish(english, true);
       } catch (err) {
-        assistTextEl.textContent = "英訳エラー: " + err.message;
-      } finally {
+        feedbackEl.innerHTML = "<strong>和訳エラー：</strong> " + err.message;
         isSending = false;
         if (!isDayOver) sendBtn.disabled = false;
       }
-    });
-
-    confirmAssistBtn.addEventListener("click", async function () {
-      if (!pendingEnglish || isSending || isDayOver) return;
-      var english = pendingEnglish;
-      pendingEnglish = "";
-      assistBoxEl.hidden = true;
-      inputEl.value = "";
-      if (!consumeTurnForAssist()) return;
-      await submitEnglish(english, true);
-    });
-
-    cancelAssistBtn.addEventListener("click", function () {
-      pendingEnglish = "";
-      assistBoxEl.hidden = true;
-      inputEl.focus();
     });
 
     nextDayBtn.addEventListener("click", function () {
