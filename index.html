@@ -164,25 +164,22 @@
     .sprite-slot {
       width: 186px;
       height: 232px;
-      border-radius: 26px 26px 12px 12px;
-      border: 2.5px dashed rgba(133, 115, 92, 0.45);
-      background: rgba(255, 253, 247, 0.72);
       display: flex;
       align-items: center;
       justify-content: center;
       position: relative;
-      overflow: hidden;
-      transition: transform 0.22s ease, filter 0.22s ease, border-color 0.22s ease;
+      overflow: visible;
+      background: transparent;
+      border: none;
+      transition: transform 0.22s ease, filter 0.22s ease;
     }
     .sprite-slot[data-mood="happy"] {
       filter: brightness(1.04) saturate(1.1);
       transform: translateY(-5px);
-      border-color: var(--leaf-border);
     }
     .sprite-slot[data-mood="low"] {
       filter: brightness(0.94) saturate(0.86);
       transform: translateY(3px) rotate(-1deg);
-      border-color: #d9c7a8;
     }
     .mood-tag {
       position: absolute;
@@ -468,7 +465,37 @@
     var formEl = document.getElementById("form");
     var inputEl = document.getElementById("input");
     var sendBtn = document.getElementById("sendBtn");
+var resetBtn = document.getElementById("resetBtn");
+    var formEl = document.getElementById("form");
+    var inputEl = document.getElementById("input");
+    var sendBtn = document.getElementById("sendBtn");
 
+    var studentImgEl = document.getElementById("studentImg");
+    var teacherImgEl = document.getElementById("teacherImg");
+
+    var SPRITE_IMAGES = {
+      student: {
+        happy: "./student00.png",
+        normal: "./student00.png",
+        low: "./student00.png"
+      },
+      teacher: {
+        happy: "./teacher00.png",
+        normal: "./teacher00.png",
+        low: "./teacher00.png"
+      }
+    };
+
+    function applySpriteImage(imgEl, src) {
+      if (!imgEl || !src) return;
+      if (imgEl.getAttribute("src") === src) return;
+      var fallback = imgEl.getAttribute("src");
+      imgEl.onerror = function () {
+        imgEl.onerror = null;
+        if (fallback) imgEl.src = fallback;
+      };
+      imgEl.src = src;
+    }
     function hasJapanese(text) {
       return /[\u3040-\u30ff\u3400-\u9fff]/.test(String(text || ""));
     }
@@ -647,6 +674,8 @@
       }
       teacherSlotEl.setAttribute("data-mood", teacherMood);
       teacherMoodTagEl.textContent = teacherTag;
+      applySpriteImage(studentImgEl, SPRITE_IMAGES.student[studentMood]);
+      applySpriteImage(teacherImgEl, SPRITE_IMAGES.teacher[teacherMood]);
     }
 
     function renderHud() {
