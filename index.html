@@ -181,6 +181,10 @@
       filter: brightness(0.94) saturate(0.86);
       transform: translateY(3px) rotate(-1deg);
     }
+    .sprite-slot[data-mood="very_happy"] {
+      filter: brightness(1.06) saturate(1.18);
+      transform: translateY(-7px);
+    }
     .mood-tag {
       position: absolute;
       top: 10px;
@@ -477,14 +481,16 @@ var resetBtn = document.getElementById("resetBtn");
     var studentImgEl = document.getElementById("studentImg");
     var teacherImgEl = document.getElementById("teacherImg");
 
-    var SPRITE_IMAGES = {
+  var SPRITE_IMAGES = {
       student: {
+        very_happy: "./student00.png",
         happy: "./student00.png",
         normal: "./student00.png",
-        low: "./student00.png"
+        low: "./student00.png",
       },
       teacher: {
-        happy: "./teacher00.png",
+        very_happy: "./teacher02.png",
+        happy: "./teacher01.png",
         normal: "./teacher00.png",
         low: "./teacher00.png"
       }
@@ -667,11 +673,14 @@ var resetBtn = document.getElementById("resetBtn");
       studentSlotEl.setAttribute("data-mood", studentMood);
       studentMoodTagEl.textContent = studentTag;
 
-      var teacherMood = "normal";
+     var teacherMood = "normal";
       var teacherTag = "必死";
       if (usedAssist || (typeof lastDelta === "number" && lastDelta < 0)) {
         teacherMood = "low";
         teacherTag = "冷や汗";
+      } else if (typeof lastDelta === "number" && lastDelta >= 2) {
+        teacherMood = "very_happy";
+        teacherTag = "幸福";
       } else if (typeof lastDelta === "number" && lastDelta > 0) {
         teacherMood = "happy";
         teacherTag = "ホッ";
