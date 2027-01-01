@@ -30,7 +30,7 @@
 
     .sprite-slot {
       position: relative;
-      height: 290px;
+      height: 270px;
       display: flex;
       align-items: flex-end;
       justify-content: center;
@@ -39,7 +39,7 @@
 
     @media (min-width: 768px) {
       .sprite-slot {
-        height: 360px;
+        height: 340px;
       }
     }
 
@@ -57,10 +57,10 @@
       transform: scaleX(-1);
     }
 
-    @keyframes teacherSlideIn {
+    @keyframes teacherSlideInRight {
       0% {
         opacity: 0;
-        transform: translateX(-72px) scaleX(-1);
+        transform: translateX(72px) scaleX(-1);
       }
       100% {
         opacity: 1;
@@ -69,7 +69,7 @@
     }
 
     .teacher-enter {
-      animation: teacherSlideIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: teacherSlideInRight 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     .mood-happy {
@@ -87,6 +87,44 @@
 
     .mood-low {
       filter: brightness(0.94) saturate(0.82);
+    }
+
+    .speech-bubble {
+      position: relative;
+      border-radius: 1.25rem;
+      padding: 0.75rem 1rem;
+      box-shadow: 0 6px 18px rgba(41, 37, 36, 0.12);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .speech-bubble::after {
+      content: "";
+      position: absolute;
+      bottom: -10px;
+      width: 0;
+      height: 0;
+      border-left: 10px solid transparent;
+      border-right: 10px solid transparent;
+    }
+
+    .bubble-student::after {
+      left: 28px;
+      border-top: 11px solid #ffffff;
+    }
+
+    .bubble-teacher::after {
+      right: 28px;
+      border-top: 11px solid #fef3c7;
+    }
+
+    .bubble-idle {
+      opacity: 0.65;
+      transform: scale(0.98);
+    }
+
+    .bubble-active {
+      opacity: 1;
+      transform: scale(1);
     }
   </style>
 </head>
@@ -119,407 +157,63 @@
       </div>
     </header>
 
-    <section class="relative overflow-hidden rounded-3xl border border-amber-200 bg-gradient-to-b from-sky-100/80 via-amber-50/90 to-emerald-50/80 shadow-md">
-      <div class="grid grid-cols-2 items-end gap-2 px-3 pt-4 sm:px-8 sm:pt-6">
-        <div id="teacherSlotEl" class="sprite-slot">
-          <img
-            id="teacherImgEl"
-            src="teacher00.png"
-            alt="保健室の先生"
-            class="sprite-img teacher-flip"
-            onerror="this.style.opacity='0.25';"
-          />
+    <section class="relative overflow-hidden rounded-3xl border border-amber-200 bg-gradient-to-b from-sky-100/80 via-amber-50/90 to-emerald-50/80 px-3 pt-4 shadow-md sm:px-8 sm:pt-6">
+      <div class="grid grid-cols-2 items-end gap-3 sm:gap-6">
+        <!-- 左：生徒 -->
+        <div class="flex flex-col items-stretch gap-2">
+          <div id="studentBubbleEl" class="speech-bubble bubble-student bubble-active border border-amber-200 bg-white">
+            <div class="mb-1 flex items-center justify-between gap-2">
+              <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+                Student
+              </span>
+              <button
+                id="hintToggleBtn"
+                type="button"
+                class="rounded-full border border-stone-200 bg-stone-50 px-2.5 py-0.5 text-[11px] font-bold text-stone-600 hover:bg-stone-100"
+              >
+                訳を見る
+              </button>
+            </div>
+            <p id="studentTextEl" class="font-en text-base font-semibold leading-snug text-stone-800 sm:text-lg">
+              Hey! Welcome to the nurse's office. How are you feeling today?
+            </p>
+            <p id="studentHintEl" class="mt-1.5 hidden rounded-lg bg-stone-100 px-2.5 py-1.5 text-xs text-stone-600">
+              やあ！保健室へようこそ。今日の調子はどう？
+            </p>
+          </div>
+          <div id="studentSlotEl" class="sprite-slot">
+            <img
+              id="studentImgEl"
+              src="student00.png"
+              alt="生徒"
+              class="sprite-img"
+              onerror="this.style.opacity='0.25';"
+            />
+          </div>
         </div>
-        <div id="studentSlotEl" class="sprite-slot">
-          <img
-            id="studentImgEl"
-            src="student00.png"
-            alt="生徒"
-            class="sprite-img"
-            onerror="this.style.opacity='0.25';"
-          />
+
+        <!-- 右：先生 -->
+        <div class="flex flex-col items-stretch gap-2">
+          <div id="teacherBubbleEl" class="speech-bubble bubble-teacher bubble-idle border border-amber-300 bg-amber-100/95">
+            <div class="mb-1 flex items-center justify-between gap-2">
+              <span class="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+                Teacher (You)
+              </span>
+            </div>
+            <p id="teacherTextEl" class="font-en text-base font-semibold leading-snug text-stone-800 sm:text-lg">
+              Type in English below to start talking!
+            </p>
+          </div>
+          <div id="teacherSlotEl" class="sprite-slot">
+            <img
+              id="teacherImgEl"
+              src="teacher00.png"
+              alt="保健室の先生"
+              class="sprite-img teacher-flip"
+              onerror="this.style.opacity='0.25';"
+            />
+          </div>
         </div>
       </div>
 
-      <div class="border-t border-amber-200/80 bg-white/95 px-4 py-4 sm:px-6">
-        <div class="mb-2 flex items-center justify-between gap-2">
-          <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-0.5 text-xs font-bold text-amber-900">
-            Student
-          </span>
-          <button
-            id="hintToggleBtn"
-            type="button"
-            class="rounded-full border border-stone-200 bg-stone-50 px-3 py-1 text-xs font-bold text-stone-600 hover:bg-stone-100"
-          >
-            訳を見る
-          </button>
-        </div>
-
-        <p id="studentTextEl" class="font-en text-lg font-semibold leading-relaxed text-stone-800 sm:text-xl">
-          Hey! Welcome to the nurse's office. How are you feeling today?
-        </p>
-        <p id="studentHintEl" class="mt-2 hidden rounded-xl bg-stone-100 px-3 py-2 text-sm text-stone-600">
-          やあ！保健室へようこそ。今日の調子はどう？
-        </p>
-
-        <div id="loadingRowEl" class="mt-3 hidden items-center gap-2 text-xs font-medium text-amber-700">
-          <span class="inline-block h-2.5 w-2.5 animate-ping rounded-full bg-amber-500"></span>
-          <span>返事を考えています...</span>
-        </div>
-
-        <div
-          id="errorBoxEl"
-          class="mt-3 hidden rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
-        ></div>
-      </div>
-    </section>
-
-    <section class="rounded-3xl border border-amber-200 bg-white/95 p-4 shadow-sm sm:p-5">
-      <form id="chatForm" class="flex flex-col gap-2 sm:flex-row">
-        <input
-          id="replyInput"
-          type="text"
-          placeholder="英語で話しかけてみよう（例: Hi! Did you sleep well last night?）"
-          autocomplete="off"
-          class="flex-1 rounded-2xl border border-stone-300 bg-white px-4 py-3 text-sm text-stone-800 focus:border-amber-500 focus:outline-none"
-        />
-        <button
-          id="sendBtn"
-          type="submit"
-          class="rounded-2xl bg-stone-800 px-6 py-3 text-sm font-bold text-white hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          送信
-        </button>
-      </form>
-    </section>
-
-    <section
-      id="logPanelEl"
-      class="hidden rounded-3xl border border-stone-200 bg-white/95 p-4 shadow-sm sm:p-5"
-    >
-      <h2 class="mb-3 text-sm font-bold text-stone-700">会話履歴</h2>
-      <div id="logListEl" class="flex max-h-72 flex-col gap-2 overflow-y-auto text-sm"></div>
-    </section>
-  </main>
-
-  <script>
-    (function () {
-      const API_KEY_STORAGE_KEY = "nurse_chat_gemini_api_key";
-      const GEMINI_MODEL = "gemini-3.5-flash-lite";
-
-      const chatForm = document.getElementById("chatForm");
-      const replyInput = document.getElementById("replyInput");
-      const sendBtn = document.getElementById("sendBtn");
-
-      const teacherSlotEl = document.getElementById("teacherSlotEl");
-      const studentSlotEl = document.getElementById("studentSlotEl");
-      const teacherImgEl = document.getElementById("teacherImgEl");
-      const studentImgEl = document.getElementById("studentImgEl");
-
-      const studentTextEl = document.getElementById("studentTextEl");
-      const studentHintEl = document.getElementById("studentHintEl");
-      const hintToggleBtn = document.getElementById("hintToggleBtn");
-      const loadingRowEl = document.getElementById("loadingRowEl");
-      const errorBoxEl = document.getElementById("errorBoxEl");
-
-      const logToggleBtn = document.getElementById("logToggleBtn");
-      const logPanelEl = document.getElementById("logPanelEl");
-      const logListEl = document.getElementById("logListEl");
-      const resetChatBtn = document.getElementById("resetChatBtn");
-
-      let isSending = false;
-      let isHintOpen = false;
-      let conversationHistory = [
-        {
-          role: "model",
-          text: "Hey! Welcome to the nurse's office. How are you feeling today?",
-          ja: "やあ！保健室へようこそ。今日の調子はどう？"
-        }
-      ];
-
-      function showError(message) {
-        if (!message) {
-          errorBoxEl.textContent = "";
-          errorBoxEl.classList.add("hidden");
-          return;
-        }
-        errorBoxEl.textContent = message;
-        errorBoxEl.classList.remove("hidden");
-      }
-
-      function getApiKey() {
-        const fromWindow = typeof window.GEMINI_API_KEY === "string" ? window.GEMINI_API_KEY : "";
-        const fromStorage = localStorage.getItem(API_KEY_STORAGE_KEY) || "";
-        return (fromWindow || fromStorage).trim();
-      }
-
-      function playTeacherEnter() {
-        teacherImgEl.classList.remove("teacher-enter");
-        void teacherImgEl.offsetWidth;
-        teacherImgEl.classList.add("teacher-enter");
-      }
-
-      function applySprite(imgEl, slotEl, role, mood) {
-        const baseSrc = role === "teacher" ? "teacher00.png" : "student00.png";
-        if (imgEl.getAttribute("src") !== baseSrc) {
-          imgEl.setAttribute("src", baseSrc);
-        }
-        imgEl.classList.remove("mood-happy", "mood-very_happy", "mood-low");
-        if (mood === "happy") imgEl.classList.add("mood-happy");
-        if (mood === "very_happy") imgEl.classList.add("mood-very_happy");
-        if (mood === "low") imgEl.classList.add("mood-low");
-        slotEl.dataset.mood = mood || "normal";
-      }
-
-      function renderLog() {
-        logListEl.innerHTML = "";
-        conversationHistory.forEach(function (entry) {
-          const row = document.createElement("div");
-          const isUser = entry.role === "user";
-          row.className = isUser
-            ? "rounded-2xl bg-amber-100/80 px-3.5 py-2 text-stone-800"
-            : "rounded-2xl bg-stone-100 px-3.5 py-2 text-stone-800";
-
-          const speaker = document.createElement("div");
-          speaker.className = "text-[11px] font-bold text-stone-500";
-          speaker.textContent = isUser ? "Teacher (You)" : "Student";
-
-          const body = document.createElement("div");
-          body.className = isUser ? "mt-0.5" : "font-en mt-0.5 font-medium";
-          body.textContent = entry.text;
-
-          row.appendChild(speaker);
-          row.appendChild(body);
-
-          if (!isUser && entry.ja) {
-            const ja = document.createElement("div");
-            ja.className = "mt-1 text-xs text-stone-500";
-            ja.textContent = entry.ja;
-            row.appendChild(ja);
-          }
-
-          logListEl.appendChild(row);
-        });
-        logListEl.scrollTop = logListEl.scrollHeight;
-      }
-
-      function safeParseStudentJson(rawText) {
-        const cleaned = String(rawText)
-          .replace(/^```(?:json)?\s*/i, "")
-          .replace(/\s*```$/i, "")
-          .trim();
-
-        try {
-          return JSON.parse(cleaned);
-        } catch (_firstErr) {
-          const match = cleaned.match(/\{[\s\S]*\}/);
-          if (match) {
-            return JSON.parse(match[0]);
-          }
-          return {
-            replyEn: cleaned,
-            replyJa: "",
-            studentMood: "normal",
-            teacherMood: "happy"
-          };
-        }
-      }
-
-      async function fetchWithBackoff(url, options, maxRetries) {
-        let attempt = 0;
-        let delayMs = 600;
-        while (true) {
-          const response = await fetch(url, options);
-          if (response.status !== 429 && response.status < 500) {
-            return response;
-          }
-          if (attempt >= maxRetries) {
-            return response;
-          }
-          await new Promise(function (resolve) {
-            setTimeout(resolve, delayMs);
-          });
-          attempt += 1;
-          delayMs *= 2;
-        }
-      }
-
-      async function requestStudentReply(userText) {
-        const apiKey = getApiKey();
-        if (!apiKey) {
-          throw new Error("APIキーが未設定です。ConsoleでlocalStorageに保存してください。");
-        }
-
-        const endpoint =
-          "https://generativelanguage.googleapis.com/v1beta/models/" +
-          encodeURIComponent(GEMINI_MODEL) +
-          ":generateContent?key=" +
-          encodeURIComponent(apiKey);
-
-        const systemPrompt = [
-          "You are a friendly Japanese high school student hanging out in the cozy school nurse's office (保健室) chatting in English with the school nurse/teacher (the player).",
-          "This is an endless, relaxed, cozy conversation with no turn limit, no scores, and no hearts.",
-          "Reply naturally in simple, warm English (1 to 2 short sentences max).",
-          "Also provide a casual, natural Japanese translation of your reply in replyJa.",
-          "Choose studentMood from: normal, happy, very_happy, low.",
-          "Choose teacherMood reflecting how the teacher's tone feels: normal, happy, very_happy."
-        ].join(" ");
-
-        const recent = conversationHistory.slice(-12).map(function (item) {
-          return {
-            role: item.role === "user" ? "user" : "model",
-            parts: [{ text: item.text }]
-          };
-        });
-        recent.push({ role: "user", parts: [{ text: userText }] });
-
-        const payload = {
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: recent,
-          generationConfig: {
-            responseMimeType: "application/json",
-            responseSchema: {
-              type: "OBJECT",
-              properties: {
-                replyEn: { type: "STRING" },
-                replyJa: { type: "STRING" },
-                studentMood: { type: "STRING" },
-                teacherMood: { type: "STRING" }
-              },
-              propertyOrdering: ["replyEn", "replyJa", "studentMood", "teacherMood"]
-            }
-          }
-        };
-
-        const response = await fetchWithBackoff(
-          endpoint,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          },
-          2
-        );
-
-        if (!response.ok) {
-          const errText = await response.text();
-          let detailMessage = errText;
-          try {
-            const parsedErr = JSON.parse(errText);
-            if (parsedErr && parsedErr.error && parsedErr.error.message) {
-              detailMessage = parsedErr.error.message;
-            }
-          } catch (_ignore) {}
-          throw new Error("HTTP " + response.status + ": " + detailMessage);
-        }
-
-        const data = await response.json();
-        const rawText =
-          data &&
-          data.candidates &&
-          data.candidates[0] &&
-          data.candidates[0].content &&
-          data.candidates[0].content.parts &&
-          data.candidates[0].content.parts[0] &&
-          data.candidates[0].content.parts[0].text;
-
-        if (!rawText) {
-          throw new Error("Empty response from Gemini API");
-        }
-
-        return safeParseStudentJson(rawText);
-      }
-
-      hintToggleBtn.addEventListener("click", function () {
-        isHintOpen = !isHintOpen;
-        studentHintEl.classList.toggle("hidden", !isHintOpen);
-        hintToggleBtn.textContent = isHintOpen ? "訳を隠す" : "訳を見る";
-      });
-
-      logToggleBtn.addEventListener("click", function () {
-        const isOpen = !logPanelEl.classList.contains("hidden");
-        logPanelEl.classList.toggle("hidden", isOpen);
-        logToggleBtn.textContent = isOpen ? "履歴を開く" : "履歴を閉じる";
-        if (!isOpen) renderLog();
-      });
-
-      resetChatBtn.addEventListener("click", function () {
-        conversationHistory = [
-          {
-            role: "model",
-            text: "Hey! Welcome to the nurse's office. How are you feeling today?",
-            ja: "やあ！保健室へようこそ。今日の調子はどう？"
-          }
-        ];
-        studentTextEl.textContent = conversationHistory[0].text;
-        studentHintEl.textContent = conversationHistory[0].ja;
-        isHintOpen = false;
-        studentHintEl.classList.add("hidden");
-        hintToggleBtn.textContent = "訳を見る";
-        applySprite(studentImgEl, studentSlotEl, "student", "normal");
-        applySprite(teacherImgEl, teacherSlotEl, "teacher", "normal");
-        showError("");
-        renderLog();
-        playTeacherEnter();
-      });
-
-      chatForm.addEventListener("submit", async function (event) {
-        event.preventDefault();
-        if (isSending) return;
-
-        const text = replyInput.value.trim();
-        if (!text) return;
-
-        showError("");
-        isSending = true;
-        sendBtn.disabled = true;
-        replyInput.disabled = true;
-        loadingRowEl.classList.remove("hidden");
-        loadingRowEl.classList.add("flex");
-
-        try {
-          const result = await requestStudentReply(text);
-
-          const replyEn = (result && result.replyEn) || "Hehe, thanks for listening to me!";
-          const replyJa = (result && result.replyJa) || "えへへ、話聞いてくれてありがとうございます！";
-          const studentMood = (result && result.studentMood) || "normal";
-          const teacherMood = (result && result.teacherMood) || "happy";
-
-          conversationHistory.push({ role: "user", text: text });
-          conversationHistory.push({ role: "model", text: replyEn, ja: replyJa });
-
-          studentTextEl.textContent = replyEn;
-          studentHintEl.textContent = replyJa;
-
-          isHintOpen = false;
-          studentHintEl.classList.add("hidden");
-          hintToggleBtn.textContent = "訳を見る";
-
-          applySprite(studentImgEl, studentSlotEl, "student", studentMood);
-          applySprite(teacherImgEl, teacherSlotEl, "teacher", teacherMood);
-
-          replyInput.value = "";
-          renderLog();
-        } catch (err) {
-          console.error("Chat failed:", err);
-          showError(
-            "うまく返事を受け取れませんでした（" +
-              (err && err.message ? err.message : "不明なエラー") +
-              "）"
-          );
-        } finally {
-          isSending = false;
-          sendBtn.disabled = false;
-          replyInput.disabled = false;
-          loadingRowEl.classList.add("hidden");
-          loadingRowEl.classList.remove("flex");
-          replyInput.focus();
-        }
-      });
-
-      renderLog();
-      playTeacherEnter();
-    })();
-  </script>
-</body>
-</html>
+      <div class="mt-3 border-t border-amber-200/80 bg-white/95 -
