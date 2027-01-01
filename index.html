@@ -1,11 +1,16 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" /> --> -->
+ <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
   <title>保健室の昼休み - 5ターン英語ADV</title>
   <style>
     :root {
+      --font-jp: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+      --font-en: "Fredoka", "Zen Maru Gothic", sans-serif;
       --bg: #f6efe2;
       --stage: #efe3cb;
       --stage-top: #fbf6eb;
@@ -25,7 +30,8 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", system-ui, -apple-system, sans-serif;
+     font-family: var(--font-en), var(--font-jp);
+      letter-spacing: 0.03em;
       background:
         radial-gradient(circle at 18% 12%, rgba(159, 208, 154, 0.28) 0, transparent 36%),
         radial-gradient(circle at 85% 88%, rgba(217, 199, 168, 0.35) 0, transparent 40%),
@@ -195,6 +201,10 @@
       font-weight: 700;
       background: var(--leaf-dark);
       color: #fffdf7;
+    }
+    .name-plate {
+      font-family: var(--font-jp), var(--font-en);
+      font-weight: 700;
     }
     .sprite-slot[data-mood="low"] .mood-tag { background: #8c7a65; }
     .sprite-img {
