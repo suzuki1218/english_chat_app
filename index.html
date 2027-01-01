@@ -756,7 +756,9 @@ var resetBtn = document.getElementById("resetBtn");
         nextDayBtn.hidden = false;
       }
     }
-function playTeacherEnter() {
+var lastEnteredDay = null;
+
+    function playTeacherEnter() {
       if (!teacherSlotEl) return;
       teacherSlotEl.animate(
         [
