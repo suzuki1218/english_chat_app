@@ -92,14 +92,13 @@
 </head>
 <body class="px-3 py-4 sm:px-6 sm:py-6">
   <main class="mx-auto flex w-full max-w-5xl flex-col gap-4">
-    <!-- ヘッダー -->
     <header class="flex flex-wrap items-center justify-between gap-2 rounded-3xl border border-amber-200/90 bg-white/85 px-5 py-3 shadow-sm backdrop-blur">
       <div>
         <h1 class="text-lg font-extrabold tracking-wide text-stone-800 sm:text-xl">
           保健室で英語トーク
         </h1>
         <p class="text-xs text-stone-500">
-          時間制限・スコア・ハートなし。好きなタイミングで英語チャットできます。
+          好きなタイミングで英語チャットできます。
         </p>
       </div>
       <div class="flex items-center gap-2">
@@ -120,7 +119,6 @@
       </div>
     </header>
 
-    <!-- 立ち絵ステージ -->
     <section class="relative overflow-hidden rounded-3xl border border-amber-200 bg-gradient-to-b from-sky-100/80 via-amber-50/90 to-emerald-50/80 shadow-md">
       <div class="grid grid-cols-2 items-end gap-2 px-3 pt-4 sm:px-8 sm:pt-6">
         <div id="teacherSlotEl" class="sprite-slot">
@@ -143,7 +141,6 @@
         </div>
       </div>
 
-      <!-- セリフ表示 -->
       <div class="border-t border-amber-200/80 bg-white/95 px-4 py-4 sm:px-6">
         <div class="mb-2 flex items-center justify-between gap-2">
           <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-0.5 text-xs font-bold text-amber-900">
@@ -177,37 +174,7 @@
       </div>
     </section>
 
-    <!-- APIキー設定バー + 送信フォーム -->
     <section class="rounded-3xl border border-amber-200 bg-white/95 p-4 shadow-sm sm:p-5">
-      <div
-        id="apiKeyBar"
-        class="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50/90 px-3 py-2 text-xs text-stone-700"
-      >
-        <label for="apiKeyInput" class="shrink-0 font-bold">Gemini API Key</label>
-        <input
-          id="apiKeyInput"
-          type="password"
-          placeholder="AIz"
-          autocomplete="off"
-          class="min-w-[180px] flex-1 rounded-xl border border-amber-300 bg-white px-2.5 py-1.5 text-stone-800 focus:border-amber-500 focus:outline-none"
-        />
-        <button
-          id="saveApiKeyBtn"
-          type="button"
-          class="rounded-xl bg-amber-500 px-3 py-1.5 font-bold text-white hover:bg-amber-600"
-        >
-          保存
-        </button>
-        <button
-          id="clearApiKeyBtn"
-          type="button"
-          class="rounded-xl border border-stone-300 bg-white px-2.5 py-1.5 font-medium text-stone-600 hover:bg-stone-100"
-        >
-          削除
-        </button>
-        <span id="apiKeyStatus" class="text-[11px] font-bold text-stone-500">未設定</span>
-      </div>
-
       <form id="chatForm" class="flex flex-col gap-2 sm:flex-row">
         <input
           id="replyInput"
@@ -226,7 +193,6 @@
       </form>
     </section>
 
-    <!-- 会話ログ -->
     <section
       id="logPanelEl"
       class="hidden rounded-3xl border border-stone-200 bg-white/95 p-4 shadow-sm sm:p-5"
@@ -240,11 +206,6 @@
     (function () {
       const API_KEY_STORAGE_KEY = "nurse_chat_gemini_api_key";
       const GEMINI_MODEL = "gemini-3.5-flash-lite";
-
-      const apiKeyInput = document.getElementById("apiKeyInput");
-      const saveApiKeyBtn = document.getElementById("saveApiKeyBtn");
-      const clearApiKeyBtn = document.getElementById("clearApiKeyBtn");
-      const apiKeyStatus = document.getElementById("apiKeyStatus");
 
       const chatForm = document.getElementById("chatForm");
       const replyInput = document.getElementById("replyInput");
@@ -289,42 +250,8 @@
       function getApiKey() {
         const fromWindow = typeof window.GEMINI_API_KEY === "string" ? window.GEMINI_API_KEY : "";
         const fromStorage = localStorage.getItem(API_KEY_STORAGE_KEY) || "";
-        const fromInput = apiKeyInput ? apiKeyInput.value : "";
-        return (fromWindow || fromStorage || fromInput).trim();
+        return (fromWindow || fromStorage).trim();
       }
-
-      function syncApiKeyStatus() {
-        const saved = (localStorage.getItem(API_KEY_STORAGE_KEY) || "").trim();
-        if (apiKeyInput && saved && !apiKeyInput.value) {
-          apiKeyInput.value = saved;
-        }
-        if (apiKeyStatus) {
-          apiKeyStatus.textContent = saved ? "保存済み" : "未設定";
-          apiKeyStatus.className = saved
-            ? "text-[11px] font-bold text-emerald-700"
-            : "text-[11px] font-bold text-stone-500";
-        }
-      }
-
-      saveApiKeyBtn.addEventListener("click", function () {
-        const value = (apiKeyInput.value || "").trim();
-        if (!value) {
-          localStorage.removeItem(API_KEY_STORAGE_KEY);
-          syncApiKeyStatus();
-          showError("APIキーが空のため削除しました。");
-          return;
-        }
-        localStorage.setItem(API_KEY_STORAGE_KEY, value);
-        syncApiKeyStatus();
-        showError("");
-      });
-
-      clearApiKeyBtn.addEventListener("click", function () {
-        apiKeyInput.value = "";
-        localStorage.removeItem(API_KEY_STORAGE_KEY);
-        syncApiKeyStatus();
-        showError("");
-      });
 
       function playTeacherEnter() {
         teacherImgEl.classList.remove("teacher-enter");
@@ -420,7 +347,7 @@
       async function requestStudentReply(userText) {
         const apiKey = getApiKey();
         if (!apiKey) {
-          throw new Error("APIキーが未設定です。上の欄に入力して「保存」を押してください。");
+          throw new Error("APIキーが未設定です。ConsoleでlocalStorageに保存してください。");
         }
 
         const endpoint =
@@ -447,9 +374,7 @@
         recent.push({ role: "user", parts: [{ text: userText }] });
 
         const payload = {
-          systemInstruction: {
-            parts: [{ text: systemPrompt }]
-          },
+          systemInstruction: { parts: [{ text: systemPrompt }] },
           contents: recent,
           generationConfig: {
             responseMimeType: "application/json",
@@ -478,16 +403,13 @@
 
         if (!response.ok) {
           const errText = await response.text();
-          console.error("Gemini API error:", response.status, errText);
           let detailMessage = errText;
           try {
             const parsedErr = JSON.parse(errText);
             if (parsedErr && parsedErr.error && parsedErr.error.message) {
               detailMessage = parsedErr.error.message;
             }
-          } catch (_ignore) {
-            // テキストのまま表示
-          }
+          } catch (_ignore) {}
           throw new Error("HTTP " + response.status + ": " + detailMessage);
         }
 
@@ -595,7 +517,6 @@
         }
       });
 
-      syncApiKeyStatus();
       renderLog();
       playTeacherEnter();
     })();
