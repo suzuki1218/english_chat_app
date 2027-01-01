@@ -177,16 +177,13 @@
       transition: transform 0.22s ease, filter 0.22s ease;
     }
     .sprite-slot[data-mood="happy"] {
-      filter: brightness(1.04) saturate(1.1);
-      transform: translateY(-5px);
+      filter: brightness(1.00) saturate(1.1);
     }
     .sprite-slot[data-mood="low"] {
-      filter: brightness(0.94) saturate(0.86);
-      transform: translateY(3px) rotate(-1deg);
+      filter: brightness(1.00) saturate(0.86);
     }
     .sprite-slot[data-mood="very_happy"] {
-      filter: brightness(1.06) saturate(1.18);
-      transform: translateY(-7px);
+      filter: brightness(1.00) saturate(1.18);
     }
     .mood-tag {
       position: absolute;
@@ -385,7 +382,7 @@
       </div>
   </div>
     <div id="feedbackBox" class="feedback">
-      <strong>解説：</strong> 英語で返答してください。日本語で入力すると和訳アシストとして1ターン消費します。
+      <strong>解説：</strong>
     </div>
 
     <section id="resultPanel" class="result-panel" hidden>
@@ -394,7 +391,7 @@
         <button id="closeResultBtn" class="btn secondary" type="button">閉じる</button>
       </div>
       <div>
-        <div class="result-section-title">出てきた英単語（黄＝Target 1200 / 青＝高校レベル語彙）</div>
+        <div class="result-section-title">出てきた英単語</div>
         <div id="wordChips" class="word-chips"></div>
       </div>
       <div>
@@ -404,7 +401,7 @@
     </section>
 
     <form id="form" class="composer">
-      <input id="input" type="text" placeholder="英語で入力（日本語入力は1ターン消費して和訳送信）" autocomplete="off" required />
+      <input id="input" type="text" placeholder="" autocomplete="off" required />
       <button id="sendBtn" class="btn" type="submit">送信</button>
     </form>
 
