@@ -208,6 +208,23 @@
       transform: scaleX(-1);
       transform-origin: center bottom;
     }
+    @keyframes teacherEnter {
+      0% {
+        transform: translateX(180px);
+        opacity: 0;
+      }
+      15% {
+        opacity: 1;
+      }
+      100% {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    #teacherSlot.is-entering {
+      animation: teacherEnter 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
     .feedback {
       border: 2px solid var(--leaf-border);
       border-left: 7px solid var(--leaf);
@@ -506,6 +523,13 @@ var resetBtn = document.getElementById("resetBtn");
       };
       imgEl.src = src;
     }
+    function playTeacherEnter() {
+      if (!teacherSlotEl) return;
+      teacherSlotEl.classList.remove("is-entering");
+      // 再描画を挟んで同じアニメーションをもう一度再生させる
+      void teacherSlotEl.offsetWidth;
+      teacherSlotEl.classList.add("is-entering");
+    }
     function hasJapanese(text) {
       return /[\u3040-\u30ff\u3400-\u9fff]/.test(String(text || ""));
     }
@@ -749,6 +773,7 @@ var resetBtn = document.getElementById("resetBtn");
       sessionLogs.push({ speaker: "生徒（開始）", en: opening.en, ja: opening.ja });
       renderHud();
       syncSprites(0, false);
+      maybePlayTeacherEnter();
     }
 
     async function translateToJapanese(text) {
@@ -901,6 +926,7 @@ var resetBtn = document.getElementById("resetBtn");
 
     resetBtn.addEventListener("click", function () {
       completedDays = {};
+      lastEnteredDay = null;
       startDay(0);
     });
 
