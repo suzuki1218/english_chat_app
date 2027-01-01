@@ -1,650 +1,551 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>保健室の英語会話</title>
-  <!-- Google Fonts: M PLUS Rounded 1c (日本語) & Fredoka (英語) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
-  <!-- Tailwind CSS -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>保健室で英語トーク</title>
   <script src="https://cdn.tailwindcss.com"></script>
-
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap"
+    rel="stylesheet"
+  />
   <style>
     :root {
-      --font-jp: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+      --font-jp: "M PLUS Rounded 1c", sans-serif;
       --font-en: "Fredoka", "M PLUS Rounded 1c", sans-serif;
-      --bg-cream: #fff9ef;
-      --bg-mint: #e8f5ea;
-      --card-cream: #fffdf8;
-      --border-warm: #e6d5bc;
-      --accent-green: #6fbf73;
-      --accent-green-dark: #4f9e53;
-      --accent-amber: #f4b860;
-      --text-brown: #5a4636;
-      --text-soft: #856f5c;
-    }
-
-    * {
-      box-sizing: border-box;
     }
 
     body {
-      margin: 0;
-      font-family: var(--font-en), var(--font-jp);
-      color: var(--text-brown);
-      background:
-        radial-gradient(circle at 12% 18%, rgba(255, 229, 180, 0.45) 0%, transparent 42%),
-        radial-gradient(circle at 88% 82%, rgba(196, 235, 200, 0.55) 0%, transparent 45%),
-        linear-gradient(160deg, var(--bg-cream) 0%, #f7f3e8 55%, var(--bg-mint) 100%);
-      min-height: 100dvh;
-      letter-spacing: 0.02em;
-    }
-
-    .font-jp {
-      font-family: var(--font-jp), var(--font-en);
+      font-family: var(--font-jp);
+      background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 55%, #fde68a 100%);
+      color: #292524;
+      min-height: 100vh;
     }
 
     .font-en {
-      font-family: var(--font-en), var(--font-jp);
+      font-family: var(--font-en);
     }
 
-    /* 保健室ステージ */
-    .nurse-stage {
-      position: relative;
-      overflow: hidden;
-      background:
-        linear-gradient(180deg, #fff5df 0%, #fcebd0 62%, #e9d2b0 62%, #dec098 100%);
-      border: 4px solid #ffffff;
-      box-shadow:
-        0 12px 28px rgba(122, 92, 62, 0.12),
-        inset 0 0 0 2px var(--border-warm);
-    }
-
-    /* やわらかい窓の光 */
-    .window-pane {
-      position: absolute;
-      top: 14%;
-      left: 8%;
-      width: 24%;
-      max-width: 150px;
-      aspect-ratio: 4 / 3;
-      background: linear-gradient(180deg, #dff3ff 0%, #f4fbff 100%);
-      border: 6px solid #fffdf8;
-      border-radius: 18px;
-      box-shadow: 0 6px 14px rgba(130, 105, 80, 0.12);
-      pointer-events: none;
-    }
-    .window-pane::before,
-    .window-pane::after {
-      content: "";
-      position: absolute;
-      background: #fffdf8;
-    }
-    .window-pane::before {
-      top: 0; bottom: 0; left: 50%; width: 5px; transform: translateX(-50%);
-    }
-    .window-pane::after {
-      left: 0; right: 0; top: 50%; height: 5px; transform: translateY(-50%);
-    }
-
-    /* キャラクタースロット（位置固定・ムードで上下させない） */
     .sprite-slot {
+      position: relative;
+      height: 290px;
       display: flex;
       align-items: flex-end;
       justify-content: center;
-      height: 100%;
-      width: 44%;
-      max-width: 260px;
-      position: relative;
+      overflow: hidden;
+    }
+
+    @media (min-width: 768px) {
+      .sprite-slot {
+        height: 360px;
+      }
     }
 
     .sprite-img {
-      max-height: 92%;
-      max-width: 100%;
+      max-height: 100%;
       width: auto;
-      height: auto;
       object-fit: contain;
       object-position: bottom center;
-      display: block;
       user-select: none;
       -webkit-user-drag: none;
-      filter: drop-shadow(0 8px 10px rgba(90, 70, 54, 0.16));
-      transition: filter 0.35s ease;
+      transition: transform 0.25s ease, filter 0.25s ease;
     }
 
-    /* 先生画像の左右反転（親の #teacherSlot を動かすため競合しない） */
-    #teacherImg {
+    .teacher-flip {
       transform: scaleX(-1);
     }
 
-    /* ムード変化は明るさ・彩度のみにし、位置は絶対にブレさせない */
-    .sprite-slot[data-mood="happy"] .sprite-img,
-    .sprite-slot[data-mood="very_happy"] .sprite-img {
-      filter: drop-shadow(0 8px 12px rgba(90, 70, 54, 0.18)) brightness(1.04) saturate(1.08);
-    }
-    .sprite-slot[data-mood="low"] .sprite-img {
-      filter: drop-shadow(0 8px 10px rgba(90, 70, 54, 0.15)) brightness(0.95) saturate(0.85);
-    }
-
-    /* どうぶつの森風の吹き出し */
-    .speech-bubble {
-      position: relative;
-      background: var(--card-cream);
-      border: 3px solid var(--border-warm);
-      border-radius: 28px;
-      box-shadow: 0 8px 0 rgba(214, 193, 163, 0.45);
-    }
-    .speech-bubble::before {
-      content: "";
-      position: absolute;
-      top: -14px;
-      left: 26%;
-      width: 22px;
-      height: 22px;
-      background: var(--card-cream);
-      border-left: 3px solid var(--border-warm);
-      border-top: 3px solid var(--border-warm);
-      transform: rotate(45deg);
-      border-top-left-radius: 6px;
+    @keyframes teacherSlideIn {
+      0% {
+        opacity: 0;
+        transform: translateX(-72px) scaleX(-1);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0) scaleX(-1);
+      }
     }
 
-    /* 送信ボタン（ぷっくりした丸ボタン） */
-    .send-btn {
-      background: linear-gradient(180deg, #7ed182 0%, var(--accent-green) 100%);
-      color: #ffffff;
-      border: 3px solid #ffffff;
-      box-shadow: 0 4px 0 var(--accent-green-dark), 0 8px 16px rgba(79, 158, 83, 0.28);
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
-    }
-    .send-btn:hover:not(:disabled) {
-      transform: translateY(-1px);
-    }
-    .send-btn:active:not(:disabled) {
-      transform: translateY(3px);
-      box-shadow: 0 1px 0 var(--accent-green-dark);
-    }
-    .send-btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
+    .teacher-enter {
+      animation: teacherSlideIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    /* 入力フォーム */
-    .chat-input {
-      background: #ffffff;
-      border: 3px solid var(--border-warm);
-      color: var(--text-brown);
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-    .chat-input:focus {
-      outline: none;
-      border-color: var(--accent-green);
-      box-shadow: 0 0 0 4px rgba(111, 191, 115, 0.2);
+    .mood-happy {
+      filter: brightness(1.03) saturate(1.08);
     }
 
-    /* 会話ログドロワー */
-    .log-drawer {
-      background: rgba(255, 253, 248, 0.96);
-      border-left: 3px solid var(--border-warm);
-      box-shadow: -8px 0 28px rgba(90, 70, 54, 0.14);
-      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .log-drawer.is-closed {
-      transform: translateX(100%);
+    .mood-very_happy {
+      filter: brightness(1.06) saturate(1.16);
+      transform: translateY(-4px);
     }
 
-    /* ローディングドット */
-    .dot-bounce {
-      display: inline-block;
-      width: 7px;
-      height: 7px;
-      border-radius: 9999px;
-      background: var(--accent-amber);
-      animation: dotBounce 1.1s infinite ease-in-out;
-    }
-    .dot-bounce:nth-child(2) { animation-delay: 0.16s; }
-    .dot-bounce:nth-child(3) { animation-delay: 0.32s; }
-    @keyframes dotBounce {
-      0%, 80%, 100% { transform: scale(0.7); opacity: 0.5; }
-      40% { transform: scale(1.15); opacity: 1; }
+    .teacher-flip.mood-very_happy {
+      transform: scaleX(-1) translateY(-4px);
     }
 
-    /* フォールバック用SVGシルエット */
-    .fallback-avatar {
-      max-height: 88%;
-      width: auto;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-end;
-      padding-bottom: 6px;
+    .mood-low {
+      filter: brightness(0.94) saturate(0.82);
     }
   </style>
 </head>
-<body class="flex flex-col items-center justify-between p-3 sm:p-5">
-
-  <!-- 最小限の会話ログ開閉ボタン（HUD・リセットボタン等は一切なし） -->
-  <div class="w-full max-w-3xl flex justify-end mb-2">
-    <button
-      id="logToggleBtn"
-      type="button"
-      class="font-jp text-xs sm:text-sm font-bold px-3.5 py-2 rounded-full bg-white/85 hover:bg-white border-2 border-[#e6d5bc] text-[#6d5542] shadow-sm transition cursor-pointer"
-      aria-label="会話ログを開く"
-    >
-      会話ログ
-    </button>
-  </div>
-
-  <!-- メインコンテンツ -->
-  <main class="w-full max-w-3xl flex-1 flex flex-col justify-center gap-4 sm:gap-5">
-
-    <!-- 保健室ステージ（立ち絵） -->
-    <section class="nurse-stage w-full rounded-[32px] h-[250px] sm:h-[320px] md:h-[350px] px-4 sm:px-10 flex items-end justify-between">
-      <!-- 装飾：窓 -->
-      <div class="window-pane" aria-hidden="true"></div>
-      <!-- 装飾：小さな十字マーク -->
-      <div class="absolute top-4 right-5 w-9 h-9 rounded-full bg-white/90 border-2 border-[#e6d5bc] flex items-center justify-center shadow-sm pointer-events-none" aria-hidden="true">
-        <span class="block w-4 h-1.5 bg-[#ef7f7f] rounded-full absolute"></span>
-        <span class="block h-4 w-1.5 bg-[#ef7f7f] rounded-full absolute"></span>
+<body class="px-3 py-4 sm:px-6 sm:py-6">
+  <main class="mx-auto flex w-full max-w-5xl flex-col gap-4">
+    <!-- ヘッダー -->
+    <header class="flex flex-wrap items-center justify-between gap-2 rounded-3xl border border-amber-200/90 bg-white/85 px-5 py-3 shadow-sm backdrop-blur">
+      <div>
+        <h1 class="text-lg font-extrabold tracking-wide text-stone-800 sm:text-xl">
+          保健室で英語トーク
+        </h1>
+        <p class="text-xs text-stone-500">
+          時間制限・スコア・ハートなし。好きなタイミングで英語チャットできます。
+        </p>
       </div>
-
-      <!-- 生徒スロット（左・縦位置固定） -->
-      <div id="studentSlot" class="sprite-slot" data-mood="normal">
-        <img
-          id="studentImg"
-          src="student00.png"
-          alt="生徒"
-          class="sprite-img"
-        />
-      </div>
-
-      <!-- 先生スロット（右・入室アニメーション対象） -->
-      <div id="teacherSlot" class="sprite-slot" data-mood="normal">
-        <img
-          id="teacherImg"
-          src="teacher00.png"
-          alt="先生"
-          class="sprite-img"
-        />
-      </div>
-    </section>
-
-    <!-- 生徒のセリフ吹き出し -->
-    <section class="speech-bubble w-full p-4 sm:p-6">
-      <div class="flex items-start justify-between gap-3">
-        <div class="flex-1 min-w-0">
-          <!-- 名前プレート -->
-          <span class="inline-block font-jp text-xs font-extrabold px-3 py-1 rounded-full bg-[#f4b860]/25 text-[#8a5a18] mb-2">
-            生徒
-          </span>
-          <!-- 英語セリフ -->
-          <p id="studentText" class="font-en text-lg sm:text-xl md:text-2xl font-semibold leading-snug text-[#4f3d2e] break-words">
-            Um, excuse me... is it okay if I rest here for a bit?
-          </p>
-          <!-- 日本語ヒント（トグルで開閉） -->
-          <p id="studentHint" class="hidden font-jp text-sm sm:text-base font-medium text-[#856f5c] mt-2.5 pt-2.5 border-t-2 border-dashed border-[#eadbc5]">
-            あの、すみません……少しだけここで休んでもいいですか？
-          </p>
-        </div>
-
-        <!-- 小さな日本語ヒント切替ボタン -->
+      <div class="flex items-center gap-2">
         <button
-          id="hintToggleBtn"
+          id="logToggleBtn"
           type="button"
-          class="shrink-0 font-jp text-xs font-bold px-3 py-1.5 rounded-full bg-[#f7efe2] hover:bg-[#efe1cc] border-2 border-[#e6d5bc] text-[#785e47] transition cursor-pointer"
+          class="rounded-full border border-stone-300 bg-white px-3.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-100"
         >
-          訳を見る
+          履歴を開く
+        </button>
+        <button
+          id="resetChatBtn"
+          type="button"
+          class="rounded-full border border-amber-300 bg-amber-50 px-3.5 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-100"
+        >
+          会話をリセット
         </button>
       </div>
+    </header>
 
-      <!-- 思考中インジケーター -->
-      <div id="loadingRow" class="hidden items-center gap-2 mt-3 text-sm font-jp font-bold text-[#9c826b]">
-        <span class="dot-bounce"></span>
-        <span class="dot-bounce"></span>
-        <span class="dot-bounce"></span>
-        <span class="ml-1">考え中...</span>
+    <!-- 立ち絵ステージ -->
+    <section class="relative overflow-hidden rounded-3xl border border-amber-200 bg-gradient-to-b from-sky-100/80 via-amber-50/90 to-emerald-50/80 shadow-md">
+      <div class="grid grid-cols-2 items-end gap-2 px-3 pt-4 sm:px-8 sm:pt-6">
+        <div id="teacherSlotEl" class="sprite-slot">
+          <img
+            id="teacherImgEl"
+            src="teacher00.png"
+            alt="保健室の先生"
+            class="sprite-img teacher-flip"
+            onerror="this.style.opacity='0.25';"
+          />
+        </div>
+        <div id="studentSlotEl" class="sprite-slot">
+          <img
+            id="studentImgEl"
+            src="student00.png"
+            alt="生徒"
+            class="sprite-img"
+            onerror="this.style.opacity='0.25';"
+          />
+        </div>
       </div>
 
-      <!-- エラーメッセージ用（alertは使わない） -->
-      <p id="errorBanner" class="hidden font-jp text-xs sm:text-sm font-bold text-[#c25454] bg-[#fff0f0] border-2 border-[#f2c6c6] rounded-2xl px-3 py-2 mt-3"></p>
+      <!-- セリフ表示 -->
+      <div class="border-t border-amber-200/80 bg-white/95 px-4 py-4 sm:px-6">
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-0.5 text-xs font-bold text-amber-900">
+            Student
+          </span>
+          <button
+            id="hintToggleBtn"
+            type="button"
+            class="rounded-full border border-stone-200 bg-stone-50 px-3 py-1 text-xs font-bold text-stone-600 hover:bg-stone-100"
+          >
+            訳を見る
+          </button>
+        </div>
+
+        <p id="studentTextEl" class="font-en text-lg font-semibold leading-relaxed text-stone-800 sm:text-xl">
+          Hey! Welcome to the nurse's office. How are you feeling today?
+        </p>
+        <p id="studentHintEl" class="mt-2 hidden rounded-xl bg-stone-100 px-3 py-2 text-sm text-stone-600">
+          やあ！保健室へようこそ。今日の調子はどう？
+        </p>
+
+        <div id="loadingRowEl" class="mt-3 hidden items-center gap-2 text-xs font-medium text-amber-700">
+          <span class="inline-block h-2.5 w-2.5 animate-ping rounded-full bg-amber-500"></span>
+          <span>返事を考えています...</span>
+        </div>
+
+        <div
+          id="errorBoxEl"
+          class="mt-3 hidden rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+        ></div>
+      </div>
     </section>
-<!-- 1. ここに入れる（入力フォームの直前） -->
-<div id="apiKeyBar" class="mb-3 flex flex-wrap items-center gap-2 rounded-2xl bg-amber-50/90 px-3 py-2 text-xs text-stone-700 border border-amber-200">
-  <label for="apiKeyInput" class="font-medium shrink-0">Gemini API Key</label>
-  <input
-    id="apiKeyInput"
-    type="password"
-    placeholder="AIza..."
-    autocomplete="off"
-    class="min-w-[180px] flex-1 rounded-xl border border-amber-300 bg-white px-2.5 py-1.5 text-stone-800 focus:outline-none"
-  />
-  <button
-    id="saveApiKeyBtn"
-    type="button"
-    class="rounded-xl bg-amber-500 px-3 py-1.5 font-medium text-white hover:bg-amber-600"
-  >
-    保存
-  </button>
-  <span id="apiKeyStatus" class="text-[11px] text-stone-500">未設定</span>
-</div>
 
-<!-- 既存の送信フォーム -->
-<form id="chatForm" ...>
-  ...
-</form>
-    <!-- 英語入力エリア -->
-    <form id="chatForm" class="w-full flex items-center gap-2.5 sm:gap-3" autocomplete="off">
-      <input
-        id="replyInput"
-        type="text"
-        placeholder="英語で返事を入力... (例: Sure, sit down and relax!)"
-        class="chat-input flex-1 min-w-0 font-en text-base sm:text-lg font-semibold px-4 sm:px-5 py-3.5 rounded-full shadow-sm"
-      />
-      <button
-        id="sendBtn"
-        type="submit"
-        class="send-btn shrink-0 font-jp text-sm sm:text-base font-extrabold px-5 sm:px-7 py-3.5 rounded-full cursor-pointer"
+    <!-- APIキー設定バー + 送信フォーム -->
+    <section class="rounded-3xl border border-amber-200 bg-white/95 p-4 shadow-sm sm:p-5">
+      <div
+        id="apiKeyBar"
+        class="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50/90 px-3 py-2 text-xs text-stone-700"
       >
-        送信
-      </button>
-    </form>
+        <label for="apiKeyInput" class="shrink-0 font-bold">Gemini API Key</label>
+        <input
+          id="apiKeyInput"
+          type="password"
+          placeholder="AIza..."
+          autocomplete="off"
+          class="min-w-[180px] flex-1 rounded-xl border border-amber-300 bg-white px-2.5 py-1.5 text-stone-800 focus:border-amber-500 focus:outline-none"
+        />
+        <button
+          id="saveApiKeyBtn"
+          type="button"
+          class="rounded-xl bg-amber-500 px-3 py-1.5 font-bold text-white hover:bg-amber-600"
+        >
+          保存
+        </button>
+        <button
+          id="clearApiKeyBtn"
+          type="button"
+          class="rounded-xl border border-stone-300 bg-white px-2.5 py-1.5 font-medium text-stone-600 hover:bg-stone-100"
+        >
+          削除
+        </button>
+        <span id="apiKeyStatus" class="text-[11px] font-bold text-stone-500">未設定</span>
+      </div>
+
+      <form id="chatForm" class="flex flex-col gap-2 sm:flex-row">
+        <input
+          id="replyInput"
+          type="text"
+          placeholder="英語で話しかけてみよう（例: Hi! Did you sleep well last night?）"
+          autocomplete="off"
+          class="flex-1 rounded-2xl border border-stone-300 bg-white px-4 py-3 text-sm text-stone-800 focus:border-amber-500 focus:outline-none"
+        />
+        <button
+          id="sendBtn"
+          type="submit"
+          class="rounded-2xl bg-stone-800 px-6 py-3 text-sm font-bold text-white hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          送信
+        </button>
+      </form>
+    </section>
+
+    <!-- 会話ログ -->
+    <section
+      id="logPanelEl"
+      class="hidden rounded-3xl border border-stone-200 bg-white/95 p-4 shadow-sm sm:p-5"
+    >
+      <h2 class="mb-3 text-sm font-bold text-stone-700">会話履歴</h2>
+      <div id="logListEl" class="flex max-h-72 flex-col gap-2 overflow-y-auto text-sm"></div>
+    </section>
   </main>
-
-  <!-- 折りたたみ式・会話ログドロワー（閲覧専用） -->
-  <aside
-    id="logDrawer"
-    class="log-drawer is-closed fixed top-0 right-0 h-full w-full max-w-sm z-40 flex flex-col p-5"
-    aria-hidden="true"
-  >
-    <div class="flex items-center justify-between pb-3 mb-3 border-b-2 border-[#eadbc5]">
-      <h2 class="font-jp text-base font-extrabold text-[#5a4636]">これまでの会話</h2>
-      <button
-        id="logCloseBtn"
-        type="button"
-        class="font-jp text-xs font-bold px-3 py-1.5 rounded-full bg-[#f7efe2] hover:bg-[#efe1cc] border-2 border-[#e6d5bc] text-[#6d5542] cursor-pointer"
-      >
-        閉じる
-      </button>
-    </div>
-    <div id="logList" class="flex-1 overflow-y-auto flex flex-col gap-3 pr-1"></div>
-  </aside>
 
   <script>
     (function () {
-      "use strict";
+      const API_KEY_STORAGE_KEY = "nurse_chat_gemini_api_key";
+      const GEMINI_MODEL = "gemini-2.5-flash";
 
-      // DOM要素
-      var studentSlotEl = document.getElementById("studentSlot");
-      var teacherSlotEl = document.getElementById("teacherSlot");
-      var studentImgEl = document.getElementById("studentImg");
-      var teacherImgEl = document.getElementById("teacherImg");
-      var studentTextEl = document.getElementById("studentText");
-      var studentHintEl = document.getElementById("studentHint");
-      var hintToggleBtn = document.getElementById("hintToggleBtn");
-      var loadingRowEl = document.getElementById("loadingRow");
-      var errorBannerEl = document.getElementById("errorBanner");
-      var chatForm = document.getElementById("chatForm");
-      var replyInput = document.getElementById("replyInput");
-      var sendBtn = document.getElementById("sendBtn");
-      var logDrawer = document.getElementById("logDrawer");
-      var logToggleBtn = document.getElementById("logToggleBtn");
-      var logCloseBtn = document.getElementById("logCloseBtn");
-      var logListEl = document.getElementById("logList");
+      const apiKeyInput = document.getElementById("apiKeyInput");
+      const saveApiKeyBtn = document.getElementById("saveApiKeyBtn");
+      const clearApiKeyBtn = document.getElementById("clearApiKeyBtn");
+      const apiKeyStatus = document.getElementById("apiKeyStatus");
 
-      // 画像ファイルパス（リポジトリ直下のPNGを優先し、なければSVGフォールバック）
-      var STUDENT_IMAGES = {
-        normal: "student00.png",
-        happy: "student01.png",
-        very_happy: "student00.png",
-        low: "student00.png"
-      };
-  // 2. ★ ここに「localStorage保存付きのAPIキー読み込みJS」を置く
-  const API_KEY_STORAGE_KEY = "nurse_chat_gemini_api_key";
-  const apiKeyInputEl = document.getElementById("apiKeyInput");
-  const saveApiKeyBtnEl = document.getElementById("saveApiKeyBtn");
-  const apiKeyStatusEl = document.getElementById("apiKeyStatus");
-  // getApiKey(), syncApiKeyStatus(), saveApiKeyBtnEl?.addEventListener(...)
+      const chatForm = document.getElementById("chatForm");
+      const replyInput = document.getElementById("replyInput");
+      const sendBtn = document.getElementById("sendBtn");
 
-  // 3. API呼び出し関数（中で getApiKey() を呼ぶ）
-  async function requestStudentReply(userText) { ... }
+      const teacherSlotEl = document.getElementById("teacherSlotEl");
+      const studentSlotEl = document.getElementById("studentSlotEl");
+      const teacherImgEl = document.getElementById("teacherImgEl");
+      const studentImgEl = document.getElementById("studentImgEl");
 
-  // 4. 送信イベント
-  chatForm.addEventListener("submit", async function (event) { ... });
+      const studentTextEl = document.getElementById("studentTextEl");
+      const studentHintEl = document.getElementById("studentHintEl");
+      const hintToggleBtn = document.getElementById("hintToggleBtn");
+      const loadingRowEl = document.getElementById("loadingRowEl");
+      const errorBoxEl = document.getElementById("errorBoxEl");
 
-  // 5. 初期表示・入室演出のあとで状態を同期
-  syncApiKeyStatus();
-  playTeacherEnter();
-     const TEACHER_IMAGES = {
-  normal: "teacher00.png",
-  happy: "teacher01.png",
-  very_happy: "teacher02.png"
-};
+      const logToggleBtn = document.getElementById("logToggleBtn");
+      const logPanelEl = document.getElementById("logPanelEl");
+      const logListEl = document.getElementById("logListEl");
+      const resetChatBtn = document.getElementById("resetChatBtn");
 
-      // Gemini API設定（Canvas実行時にキーが自動補完されるため空文字のまま）
-      var apiKey = "";
-      var apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=" + apiKey;
-
-      // 会話履歴
-      var initialGreetingEn = "Um, excuse me... is it okay if I rest here for a bit?";
-      var initialGreetingJa = "あの、すみません……少しだけここで休んでもいいですか？";
-
-      var conversationHistory = [
-        { role: "model", text: initialGreetingEn, ja: initialGreetingJa }
+      let isSending = false;
+      let isHintOpen = false;
+      let conversationHistory = [
+        {
+          role: "model",
+          text: "Hey! Welcome to the nurse's office. How are you feeling today?",
+          ja: "やあ！保健室へようこそ。今日の調子はどう？"
+        }
       ];
 
-      var isHintOpen = false;
-      var isSending = false;
-
-      // 画像が見つからない場合のやさしいSVGプレースホルダー生成
-      function buildFallbackSvg(role, mood) {
-        var isTeacher = role === "teacher";
-        var coatColor = isTeacher ? "#ffffff" : "#6c8db5";
-        var accentColor = isTeacher ? "#7ed182" : "#f4b860";
-        var cheekColor = (mood === "happy" || mood === "very_happy") ? "#f7a1a1" : "#f5c7b8";
-        var mouthPath = "M 42 54 Q 50 58 58 54";
-        if (mood === "very_happy") mouthPath = "M 40 52 Q 50 64 60 52";
-        else if (mood === "happy") mouthPath = "M 41 53 Q 50 61 59 53";
-        else if (mood === "low") mouthPath = "M 43 58 Q 50 53 57 58";
-
-        var svg =
-          "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 130'>" +
-            "<ellipse cx='50' cy='124' rx='30' ry='5' fill='rgba(90,70,54,0.14)'/>" +
-            "<path d='M22 122 C22 86 34 74 50 74 C66 74 78 86 78 122 Z' fill='" + coatColor + "' stroke='#d4c3aa' stroke-width='2.5'/>" +
-            "<circle cx='50' cy='46' r='26' fill='#ffe7d4' stroke='#d4c3aa' stroke-width='2.5'/>" +
-            "<path d='M24 44 C26 20 42 15 50 15 C60 15 74 21 76 44 C69 32 58 29 50 29 C41 29 31 32 24 44 Z' fill='" + (isTeacher ? "#6e5444" : "#4b3e38") + "'/>" +
-            "<circle cx='40' cy='45' r='3' fill='#4b3e38'/>" +
-            "<circle cx='60' cy='45' r='3' fill='#4b3e38'/>" +
-            "<circle cx='33' cy='52' r='4' fill='" + cheekColor + "' opacity='0.75'/>" +
-            "<circle cx='67' cy='52' r='4' fill='" + cheekColor + "' opacity='0.75'/>" +
-            "<path d='" + mouthPath + "' fill='none' stroke='#6e4e3d' stroke-width='2.6' stroke-linecap='round'/>" +
-            "<rect x='43' y='79' width='14' height='8' rx='4' fill='" + accentColor + "'/>" +
-          "</svg>";
-        return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+      function showError(message) {
+        if (!message) {
+          errorBoxEl.textContent = "";
+          errorBoxEl.classList.add("hidden");
+          return;
+        }
+        errorBoxEl.textContent = message;
+        errorBoxEl.classList.remove("hidden");
       }
 
-      // 立ち絵更新（onerrorフォールバック付き）
-      function applySprite(imgEl, slotEl, role, mood) {
-        var safeMood = mood || "normal";
-        var map = role === "teacher" ? TEACHER_IMAGES : STUDENT_IMAGES;
-        var defaultSrc = role === "teacher" ? TEACHER_IMAGES.normal : STUDENT_IMAGES.normal;
-        var targetSrc = map[safeMood] || defaultSrc;
-
-        slotEl.setAttribute("data-mood", safeMood);
-
-        imgEl.onerror = function () {
-          // 差分画像がない場合はまず通常画像へ、それもなければSVGフォールバックへ
-          if (imgEl.dataset.fallbackStage !== "default" && targetSrc !== defaultSrc) {
-            imgEl.dataset.fallbackStage = "default";
-            imgEl.src = defaultSrc;
-          } else {
-            imgEl.onerror = null;
-            imgEl.src = buildFallbackSvg(role, safeMood);
-          }
-        };
-
-        imgEl.dataset.fallbackStage = "";
-        imgEl.src = targetSrc;
+      function getApiKey() {
+        const fromWindow = typeof window.GEMINI_API_KEY === "string" ? window.GEMINI_API_KEY : "";
+        const fromStorage = localStorage.getItem(API_KEY_STORAGE_KEY) || "";
+        const fromInput = apiKeyInput ? apiKeyInput.value : "";
+        return (fromWindow || fromStorage || fromInput).trim();
       }
 
-      // 先生の右から左へのスライドイン入室アニメーション（親 #teacherSlot に適用）
+      function syncApiKeyStatus() {
+        const saved = (localStorage.getItem(API_KEY_STORAGE_KEY) || "").trim();
+        if (apiKeyInput && saved && !apiKeyInput.value) {
+          apiKeyInput.value = saved;
+        }
+        if (apiKeyStatus) {
+          apiKeyStatus.textContent = saved ? "保存済み" : "未設定";
+          apiKeyStatus.className = saved
+            ? "text-[11px] font-bold text-emerald-700"
+            : "text-[11px] font-bold text-stone-500";
+        }
+      }
+
+      saveApiKeyBtn.addEventListener("click", function () {
+        const value = (apiKeyInput.value || "").trim();
+        if (!value) {
+          localStorage.removeItem(API_KEY_STORAGE_KEY);
+          syncApiKeyStatus();
+          showError("APIキーが空のため削除しました。");
+          return;
+        }
+        localStorage.setItem(API_KEY_STORAGE_KEY, value);
+        syncApiKeyStatus();
+        showError("");
+      });
+
+      clearApiKeyBtn.addEventListener("click", function () {
+        apiKeyInput.value = "";
+        localStorage.removeItem(API_KEY_STORAGE_KEY);
+        syncApiKeyStatus();
+        showError("");
+      });
+
       function playTeacherEnter() {
-        if (!teacherSlotEl || typeof teacherSlotEl.animate !== "function") return;
-        teacherSlotEl.animate(
-          [
-            { transform: "translateX(280px)", opacity: 0 },
-            { transform: "translateX(0)", opacity: 1 }
-          ],
-          {
-            duration: 1600,
-            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-            fill: "none"
-          }
-        );
+        teacherImgEl.classList.remove("teacher-enter");
+        void teacherImgEl.offsetWidth;
+        teacherImgEl.classList.add("teacher-enter");
       }
 
-      // 会話ログ描画
+      function applySprite(imgEl, slotEl, role, mood) {
+        const baseSrc = role === "teacher" ? "teacher00.png" : "student00.png";
+        if (imgEl.getAttribute("src") !== baseSrc) {
+          imgEl.setAttribute("src", baseSrc);
+        }
+        imgEl.classList.remove("mood-happy", "mood-very_happy", "mood-low");
+        if (mood === "happy") imgEl.classList.add("mood-happy");
+        if (mood === "very_happy") imgEl.classList.add("mood-very_happy");
+        if (mood === "low") imgEl.classList.add("mood-low");
+        slotEl.dataset.mood = mood || "normal";
+      }
+
       function renderLog() {
         logListEl.innerHTML = "";
         conversationHistory.forEach(function (entry) {
-          var isUser = entry.role === "user";
-          var card = document.createElement("div");
-          card.className = isUser
-            ? "self-end max-w-[88%] rounded-2xl px-3.5 py-2.5 bg-[#e5f5e6] border-2 border-[#b7ddb9]"
-            : "self-start max-w-[88%] rounded-2xl px-3.5 py-2.5 bg-white border-2 border-[#e6d5bc]";
+          const row = document.createElement("div");
+          const isUser = entry.role === "user";
+          row.className = isUser
+            ? "rounded-2xl bg-amber-100/80 px-3.5 py-2 text-stone-800"
+            : "rounded-2xl bg-stone-100 px-3.5 py-2 text-stone-800";
 
-          var label = document.createElement("div");
-          label.className = "font-jp text-[11px] font-bold text-[#8a725d] mb-0.5";
-          label.textContent = isUser ? "先生（あなた）" : "生徒";
+          const speaker = document.createElement("div");
+          speaker.className = "text-[11px] font-bold text-stone-500";
+          speaker.textContent = isUser ? "Teacher (You)" : "Student";
 
-          var text = document.createElement("div");
-          text.className = "font-en text-sm font-semibold text-[#4f3d2e] break-words";
-          text.textContent = entry.text;
+          const body = document.createElement("div");
+          body.className = isUser ? "mt-0.5" : "font-en mt-0.5 font-medium";
+          body.textContent = entry.text;
 
-          card.appendChild(label);
-          card.appendChild(text);
+          row.appendChild(speaker);
+          row.appendChild(body);
 
           if (!isUser && entry.ja) {
-            var ja = document.createElement("div");
-            ja.className = "font-jp text-xs text-[#856f5c] mt-1";
+            const ja = document.createElement("div");
+            ja.className = "mt-1 text-xs text-stone-500";
             ja.textContent = entry.ja;
-            card.appendChild(ja);
+            row.appendChild(ja);
           }
 
-          logListEl.appendChild(card);
+          logListEl.appendChild(row);
         });
         logListEl.scrollTop = logListEl.scrollHeight;
       }
 
-      // ヒント開閉
+      function safeParseStudentJson(rawText) {
+        const cleaned = String(rawText)
+          .replace(/^```(?:json)?\s*/i, "")
+          .replace(/\s*```$/i, "")
+          .trim();
+
+        try {
+          return JSON.parse(cleaned);
+        } catch (_firstErr) {
+          const match = cleaned.match(/\{[\s\S]*\}/);
+          if (match) {
+            return JSON.parse(match[0]);
+          }
+          return {
+            replyEn: cleaned,
+            replyJa: "",
+            studentMood: "normal",
+            teacherMood: "happy"
+          };
+        }
+      }
+
+      async function fetchWithBackoff(url, options, maxRetries) {
+        let attempt = 0;
+        let delayMs = 600;
+        while (true) {
+          const response = await fetch(url, options);
+          if (response.status !== 429 && response.status < 500) {
+            return response;
+          }
+          if (attempt >= maxRetries) {
+            return response;
+          }
+          await new Promise(function (resolve) {
+            setTimeout(resolve, delayMs);
+          });
+          attempt += 1;
+          delayMs *= 2;
+        }
+      }
+
+      async function requestStudentReply(userText) {
+        const apiKey = getApiKey();
+        if (!apiKey) {
+          throw new Error("APIキーが未設定です。上の欄に入力して「保存」を押してください。");
+        }
+
+        const endpoint =
+          "https://generativelanguage.googleapis.com/v1beta/models/" +
+          encodeURIComponent(GEMINI_MODEL) +
+          ":generateContent?key=" +
+          encodeURIComponent(apiKey);
+
+        const systemPrompt = [
+          "You are a friendly Japanese high school student hanging out in the cozy school nurse's office (保健室) chatting in English with the school nurse/teacher (the player).",
+          "This is an endless, relaxed, cozy conversation with no turn limit, no scores, and no hearts.",
+          "Reply naturally in simple, warm English (1 to 2 short sentences max).",
+          "Also provide a casual, natural Japanese translation of your reply in replyJa.",
+          "Choose studentMood from: normal, happy, very_happy, low.",
+          "Choose teacherMood reflecting how the teacher's tone feels: normal, happy, very_happy."
+        ].join(" ");
+
+        const recent = conversationHistory.slice(-12).map(function (item) {
+          return {
+            role: item.role === "user" ? "user" : "model",
+            parts: [{ text: item.text }]
+          };
+        });
+        recent.push({ role: "user", parts: [{ text: userText }] });
+
+        const payload = {
+          systemInstruction: {
+            parts: [{ text: systemPrompt }]
+          },
+          contents: recent,
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                replyEn: { type: "STRING" },
+                replyJa: { type: "STRING" },
+                studentMood: { type: "STRING" },
+                teacherMood: { type: "STRING" }
+              },
+              propertyOrdering: ["replyEn", "replyJa", "studentMood", "teacherMood"]
+            }
+          }
+        };
+
+        const response = await fetchWithBackoff(
+          endpoint,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          },
+          2
+        );
+
+        if (!response.ok) {
+          const errText = await response.text();
+          console.error("Gemini API error:", response.status, errText);
+          let detailMessage = errText;
+          try {
+            const parsedErr = JSON.parse(errText);
+            if (parsedErr && parsedErr.error && parsedErr.error.message) {
+              detailMessage = parsedErr.error.message;
+            }
+          } catch (_ignore) {
+            // テキストのまま表示
+          }
+          throw new Error("HTTP " + response.status + ": " + detailMessage);
+        }
+
+        const data = await response.json();
+        const rawText =
+          data &&
+          data.candidates &&
+          data.candidates[0] &&
+          data.candidates[0].content &&
+          data.candidates[0].content.parts &&
+          data.candidates[0].content.parts[0] &&
+          data.candidates[0].content.parts[0].text;
+
+        if (!rawText) {
+          throw new Error("Empty response from Gemini API");
+        }
+
+        return safeParseStudentJson(rawText);
+      }
+
       hintToggleBtn.addEventListener("click", function () {
         isHintOpen = !isHintOpen;
-        if (isHintOpen) {
-          studentHintEl.classList.remove("hidden");
-          hintToggleBtn.textContent = "訳を閉じる";
-        } else {
-          studentHintEl.classList.add("hidden");
-          hintToggleBtn.textContent = "訳を見る";
-        }
+        studentHintEl.classList.toggle("hidden", !isHintOpen);
+        hintToggleBtn.textContent = isHintOpen ? "訳を隠す" : "訳を見る";
       });
 
-      // ログドロワー開閉
       logToggleBtn.addEventListener("click", function () {
-        renderLog();
-        logDrawer.classList.remove("is-closed");
-        logDrawer.setAttribute("aria-hidden", "false");
-      });
-      logCloseBtn.addEventListener("click", function () {
-        logDrawer.classList.add("is-closed");
-        logDrawer.setAttribute("aria-hidden", "true");
+        const isOpen = !logPanelEl.classList.contains("hidden");
+        logPanelEl.classList.toggle("hidden", isOpen);
+        logToggleBtn.textContent = isOpen ? "履歴を開く" : "履歴を閉じる";
+        if (!isOpen) renderLog();
       });
 
-      // エラー表示ヘルパー
-      function showError(msg) {
-        if (!msg) {
-          errorBannerEl.classList.add("hidden");
-          errorBannerEl.textContent = "";
-          return;
-        }
-        errorBannerEl.textContent = msg;
-        errorBannerEl.classList.remove("hidden");
-      }
-
-      // 指数バックオフ付きfetch
-      async function fetchWithBackoff(url, options, maxRetries) {
-        var attempt = 0;
-        var delay = 1000;
-        const apiKey = (window.GEMINI_API_KEY || localStorage.getItem("gemini_api_key") || "").trim();
-
-        while (true) {
-          var res = await fetch(url, options);
-          if (res.ok || attempt >= maxRetries || (res.status !== 429 && res.status < 500)) {
-            return res;
+      resetChatBtn.addEventListener("click", function () {
+        conversationHistory = [
+          {
+            role: "model",
+            text: "Hey! Welcome to the nurse's office. How are you feeling today?",
+            ja: "やあ！保健室へようこそ。今日の調子はどう？"
           }
-         
-          await new Promise(function (resolve) { setTimeout(resolve, delay); });
-          delay *= 2;
-          attempt += 1;
-        }
-      }
+        ];
+        studentTextEl.textContent = conversationHistory[0].text;
+        studentHintEl.textContent = conversationHistory[0].ja;
+        isHintOpen = false;
+        studentHintEl.classList.add("hidden");
+        hintToggleBtn.textContent = "訳を見る";
+        applySprite(studentImgEl, studentSlotEl, "student", "normal");
+        applySprite(teacherImgEl, teacherSlotEl, "teacher", "normal");
+        showError("");
+        renderLog();
+        playTeacherEnter();
+      });
 
-      // Gemini APIで生徒の返答を生成
-     async function requestStudentReply(userText) {
-  const apiKey = (
-    window.GEMINI_API_KEY ||
-    localStorage.getItem("gemini_api_key") ||
-    ""
-  ).trim();
-
-  if (!apiKey) {
-    throw new Error("APIキーが未設定です。");
-  }
-
-  const endpoint =
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" +
-    encodeURIComponent(apiKey);
-
-  // ... systemPrompt / recent / payload はそのまま ...
-
-  var response = await fetchWithBackoff(
-    endpoint,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    },
-    3
-  );
-
-  if (!response.ok) {
-    var errBody = await response.text();
-    console.error("Gemini API error:", response.status, errBody);
-    throw new Error("API error: " + response.status);
-  }
-
-  var data = await response.json();
-  var rawText =
-    data &&
-    data.candidates &&
-    data.candidates[0] &&
-    data.candidates[0].content &&
-    data.candidates[0].content.parts &&
-    data.candidates[0].content.parts[0] &&
-    data.candidates[0].content.parts[0].text;
-
-  if (!rawText) {
-    throw new Error("Empty response");
-  }
-
-  var cleaned = rawText.replace(/^```json\s*|\s*```$/g, "").trim();
-  return JSON.parse(cleaned);
-}
-      // 送信処理
       chatForm.addEventListener("submit", async function (event) {
         event.preventDefault();
         if (isSending) return;
 
-        var text = replyInput.value.trim();
+        const text = replyInput.value.trim();
         if (!text) return;
 
         showError("");
@@ -655,31 +556,35 @@
         loadingRowEl.classList.add("flex");
 
         try {
-          var result = await requestStudentReply(text);
+          const result = await requestStudentReply(text);
+
+          const replyEn = (result && result.replyEn) || "Hehe, thanks for listening to me!";
+          const replyJa = (result && result.replyJa) || "えへへ、話聞いてくれてありがとうございます！";
+          const studentMood = (result && result.studentMood) || "normal";
+          const teacherMood = (result && result.teacherMood) || "happy";
 
           conversationHistory.push({ role: "user", text: text });
-          conversationHistory.push({
-            role: "model",
-            text: result.replyEn || "Hehe, thanks for listening to me!",
-            ja: result.replyJa || "えへへ、話聞いてくれてありがとうございます！"
-          });
+          conversationHistory.push({ role: "model", text: replyEn, ja: replyJa });
 
-          studentTextEl.textContent = result.replyEn || "Hehe, thanks for listening to me!";
-          studentHintEl.textContent = result.replyJa || "";
+          studentTextEl.textContent = replyEn;
+          studentHintEl.textContent = replyJa;
 
-          // 新しいセリフになったらヒントは閉じた状態に戻す
           isHintOpen = false;
           studentHintEl.classList.add("hidden");
           hintToggleBtn.textContent = "訳を見る";
 
-          applySprite(studentImgEl, studentSlotEl, "student", result.studentMood || "normal");
-          applySprite(teacherImgEl, teacherSlotEl, "teacher", result.teacherMood || "happy");
+          applySprite(studentImgEl, studentSlotEl, "student", studentMood);
+          applySprite(teacherImgEl, teacherSlotEl, "teacher", teacherMood);
 
           replyInput.value = "";
           renderLog();
         } catch (err) {
-  console.error("requestStudentReply failed:", err);
-  showError("うまく返事を受け取れませんでした（" + (err && err.message ? err.message : "不明なエラー") + "）");
+          console.error("Chat failed:", err);
+          showError(
+            "うまく返事を受け取れませんでした（" +
+              (err && err.message ? err.message : "不明なエラー") +
+              "）"
+          );
         } finally {
           isSending = false;
           sendBtn.disabled = false;
@@ -690,13 +595,9 @@
         }
       });
 
-      // 初期化
-      window.addEventListener("load", function () {
-        applySprite(studentImgEl, studentSlotEl, "student", "normal");
-        applySprite(teacherImgEl, teacherSlotEl, "teacher", "normal");
-        renderLog();
-        playTeacherEnter();
-      });
+      syncApiKeyStatus();
+      renderLog();
+      playTeacherEnter();
     })();
   </script>
 </body>
