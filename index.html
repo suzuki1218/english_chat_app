@@ -536,10 +536,23 @@
       async function fetchWithBackoff(url, options, maxRetries) {
         var attempt = 0;
         var delay = 1000;
-         if (!res.ok) {
-  const errText = await res.text();
-  console.error("Gemini API error:", res.status, errText);
-  throw new Error(`HTTP ${res.status}: ${errText}`);
+        const apiKey = (window.GEMINI_API_KEY || localStorage.getItem("gemini_api_key") || "").trim();
+if (!apiKey) {
+  console.error("APIキーが空です。入力欄または localStorage に設定してください。");
+  return;
+}
+
+const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+const res = await fetch(url, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(payload)
+});
+
+if (!res.ok) {
+  const detail = await res.clone().text();
+  console.error("403 detail:", res.status, detail);
+  throw new Error(`API Error ${res.status}`);
 }
         while (true) {
           var res = await fetch(url, options);
