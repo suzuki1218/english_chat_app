@@ -524,11 +524,18 @@ var resetBtn = document.getElementById("resetBtn");
       imgEl.src = src;
     }
     function playTeacherEnter() {
-      if (!teacherSlotEl) return;
-      teacherSlotEl.classList.remove("is-entering");
-      // 再描画を挟んで同じアニメーションをもう一度再生させる
-      void teacherSlotEl.offsetWidth;
-      teacherSlotEl.classList.add("is-entering");
+     if (!teacherSlotEl) return;
+      teacherSlotEl.animate(
+        [
+          { transform: "translateX(260px)", opacity: 0 },
+          { transform: "translateX(0)", opacity: 1 }
+        ],
+        {
+          duration: 850,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          fill: "none"
+        }
+      );
     }
     function hasJapanese(text) {
       return /[\u3040-\u30ff\u3400-\u9fff]/.test(String(text || ""));
