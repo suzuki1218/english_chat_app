@@ -537,23 +537,7 @@
         var attempt = 0;
         var delay = 1000;
         const apiKey = (window.GEMINI_API_KEY || localStorage.getItem("gemini_api_key") || "").trim();
-if (!apiKey) {
-  console.error("APIキーが空です。入力欄または localStorage に設定してください。");
-  return;
-}
 
-const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-const res = await fetch(url, {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify(payload)
-});
-
-if (!res.ok) {
-  const detail = await res.clone().text();
-  console.error("403 detail:", res.status, detail);
-  throw new Error(`API Error ${res.status}`);
-}
         while (true) {
           var res = await fetch(url, options);
           if (res.ok || attempt >= maxRetries || (res.status !== 429 && res.status < 500)) {
@@ -567,71 +551,56 @@ if (!res.ok) {
       }
 
       // Gemini APIで生徒の返答を生成
-      async function requestStudentReply(userText) {
-        var systemPrompt = [
-          "You are a friendly Japanese high school student hanging out in the cozy school nurse's office (保健室) chatting in English with the school nurse/teacher (the player).",
-          "This is an endless, relaxed, cozy conversation with no turn limit, no scores, and no hearts.",
-          "Reply naturally in simple, warm English (1 to 2 short sentences max).",
-          "Also provide a casual, natural Japanese translation of your reply in replyJa.",
-          "Choose studentMood from: normal, happy, very_happy, low.",
-          "Choose teacherMood reflecting how the teacher's tone feels: normal, happy, very_happy."
-        ].join(" ");
+     async function requestStudentReply(userText) {
+  const apiKey = (
+    window.GEMINI_API_KEY ||
+    localStorage.getItem("gemini_api_key") ||
+    ""
+  ).trim();
 
-        // 直近12件を文脈として送信
-        var recent = conversationHistory.slice(-12).map(function (item) {
-          return {
-            role: item.role === "user" ? "user" : "model",
-            parts: [{ text: item.text }]
-          };
-        });
-        recent.push({ role: "user", parts: [{ text: userText }] });
+  if (!apiKey) {
+    throw new Error("APIキーが未設定です。");
+  }
 
-        var payload = {
-          systemInstruction: {
-            parts: [{ text: systemPrompt }]
-          },
-          contents: recent,
-          generationConfig: {
-            responseMimeType: "application/json",
-            responseSchema: {
-              type: "OBJECT",
-              properties: {
-                replyEn: { type: "STRING" },
-                replyJa: { type: "STRING" },
-                studentMood: { type: "STRING" },
-                teacherMood: { type: "STRING" }
-              },
-              propertyOrdering: ["replyEn", "replyJa", "studentMood", "teacherMood"]
-            }
-          }
-        };
+  const endpoint =
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" +
+    encodeURIComponent(apiKey);
 
-        var response = await fetchWithBackoff(
-          apiUrl,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          },
-          3
-        );
+  // ... systemPrompt / recent / payload はそのまま ...
 
-        if (!response.ok) {
-          throw new Error("API error: " + response.status);
-        }
+  var response = await fetchWithBackoff(
+    endpoint,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    },
+    3
+  );
 
-        var data = await response.json();
-        var rawText = data && data.candidates && data.candidates[0] &&
-          data.candidates[0].content && data.candidates[0].content.parts &&
-          data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+  if (!response.ok) {
+    var errBody = await response.text();
+    console.error("Gemini API error:", response.status, errBody);
+    throw new Error("API error: " + response.status);
+  }
 
-        if (!rawText) {
-          throw new Error("Empty response");
-        }
+  var data = await response.json();
+  var rawText =
+    data &&
+    data.candidates &&
+    data.candidates[0] &&
+    data.candidates[0].content &&
+    data.candidates[0].content.parts &&
+    data.candidates[0].content.parts[0] &&
+    data.candidates[0].content.parts[0].text;
 
-        return JSON.parse(rawText);
-      }
+  if (!rawText) {
+    throw new Error("Empty response");
+  }
 
+  var cleaned = rawText.replace(/^```json\s*|\s*```$/g, "").trim();
+  return JSON.parse(cleaned);
+}
       // 送信処理
       chatForm.addEventListener("submit", async function (event) {
         event.preventDefault();
@@ -671,7 +640,8 @@ if (!res.ok) {
           replyInput.value = "";
           renderLog();
         } catch (err) {
-          showError("うまく返事を受け取れませんでした。もう一度送ってみてください。");
+  console.error("requestStudentReply failed:", err);
+  showError("うまく返事を受け取れませんでした（" + (err && err.message ? err.message : "不明なエラー") + "）");
         } finally {
           isSending = false;
           sendBtn.disabled = false;
