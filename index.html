@@ -50,7 +50,8 @@
 
     .sprite-img {
       display: block;
-      max-width: 86%;
+      max-width: 100%;
+      max-height: 86%;
       height: 86%;
       width: auto;
       object-fit: contain;
@@ -76,7 +77,7 @@
       }
     }
 
-   .teacher-enter {
+    .teacher-enter {
       animation: teacherSlideInRight 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
@@ -173,7 +174,7 @@
       <div id="wordGridEl" class="grid grid-cols-2 gap-1 sm:grid-cols-5"></div>
     </section>
 
-    <!-- ステージ枠：立ち絵・吹き出し（上寄せ＆立ち絵拡大） -->
+    <!-- ステージ枠：立ち絵・吹き出し（上寄せ＆立ち絵86%） -->
     <section class="relative flex min-h-0 flex-1 flex-col justify-between overflow-x-clip rounded-2xl border border-amber-200 bg-gradient-to-b from-sky-100/80 via-amber-50/90 to-emerald-50/80 px-2.5 pt-2.5 shadow-md sm:px-6 sm:pt-3">
       <div class="grid min-h-0 flex-1 grid-cols-2 items-stretch gap-2.5 sm:gap-5">
         <!-- 左：生徒 -->
@@ -236,7 +237,7 @@
       <div class="-mx-2.5 mt-1.5 shrink-0 border-t border-amber-200/80 bg-white/95 px-3 py-1 sm:-mx-6 sm:px-5">
         <div id="loadingRowEl" class="hidden items-center gap-2 text-[11px] font-medium text-amber-700">
           <span class="inline-block h-2 w-2 animate-ping rounded-full bg-amber-500"></span>
-          <span>返事とSVOC・語法をチェック中...</span>
+          <span>返事と受験英語チェック中...</span>
         </div>
 
         <div
@@ -246,7 +247,7 @@
       </div>
     </section>
 
-    <!-- 自由入力の直上：SVOC・語法解説枠 -->
+    <!-- 自由入力の直上：受験英語チェック解説枠（1枠統合） -->
     <section
       id="grammarPanelEl"
       class="shrink-0 rounded-2xl border border-sky-200 bg-white/95 px-3 py-2 shadow-sm sm:px-4"
@@ -254,7 +255,7 @@
       <div class="mb-1 flex items-center justify-between gap-2">
         <div class="flex items-center gap-1.5">
           <span class="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-900">
-            SVOC / 語法
+            受験英語チェック
           </span>
           <span
             id="grammarVerdictEl"
@@ -266,18 +267,11 @@
         <span id="grammarTargetEl" class="font-en truncate text-[11px] text-stone-500"></span>
       </div>
 
-      <div class="grid gap-1 text-[11px] text-stone-700 sm:grid-cols-2">
-        <div class="truncate rounded-lg bg-sky-50/70 px-2.5 py-1">
-          <span class="font-bold text-sky-900">文型：</span>
-          <span id="grammarSvocEl">英文を送信するとSVOCが表示されます。</span>
-        </div>
-        <div class="truncate rounded-lg bg-amber-50/70 px-2.5 py-1">
-          <span class="font-bold text-amber-900">語法：</span>
-          <span id="grammarUsageEl">時制・前置詞・表現を確認します。</span>
-        </div>
+      <div class="rounded-lg bg-sky-50/70 px-2.5 py-1.5 text-[11px] leading-snug text-stone-700">
+        <span id="grammarCommentEl">英文を送信すると、文型・語法・頻出ポイントを踏まえた受験英語向けのワンポイント解説が表示されます。</span>
       </div>
       <p id="grammarExampleEl" class="mt-1 hidden truncate rounded-lg bg-stone-100 px-2.5 py-1 text-[11px] text-stone-700">
-        <span class="font-bold text-stone-800">例：</span>
+        <span class="font-bold text-stone-800">より自然な例：</span>
         <span id="grammarExampleTextEl" class="font-en"></span>
       </p>
     </section>
@@ -360,8 +354,7 @@
 
       const grammarVerdictEl = document.getElementById("grammarVerdictEl");
       const grammarTargetEl = document.getElementById("grammarTargetEl");
-      const grammarSvocEl = document.getElementById("grammarSvocEl");
-      const grammarUsageEl = document.getElementById("grammarUsageEl");
+      const grammarCommentEl = document.getElementById("grammarCommentEl");
       const grammarExampleEl = document.getElementById("grammarExampleEl");
       const grammarExampleTextEl = document.getElementById("grammarExampleTextEl");
 
@@ -388,29 +381,26 @@
         grammarVerdictEl.textContent = "未判定";
         grammarVerdictEl.className = "rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-600";
         grammarTargetEl.textContent = "";
-        grammarSvocEl.textContent = "英文を送信するとSVOCが表示されます。";
-        grammarUsageEl.textContent = "時制・前置詞・表現を確認します。";
+        grammarCommentEl.textContent = "英文を送信すると、文型・語法・頻出ポイントを踏まえた受験英語向けのワンポイント解説が表示されます。";
         grammarExampleTextEl.textContent = "";
         grammarExampleEl.classList.add("hidden");
       }
 
       function renderGrammarCheck(userText, check) {
         const verdict = (check && check.verdict) || "要確認";
-        const svoc = (check && check.svoc) || "文型情報を取得できませんでした。";
-        const usageNote = (check && check.usageNote) || "語法メモはありません。";
+        const comment = (check && check.comment) || "解説を取得できませんでした。";
         const naturalExample = (check && check.naturalExample) || "";
 
         grammarTargetEl.textContent = userText;
         grammarVerdictEl.textContent = verdict;
 
-        if (/自然|ok|correct|good/i.test(verdict) && !/不自然|誤|要|修正/i.test(verdict)) {
+        if (/自然|ok|correct|good/i.test(verdict) && !/不自然|誤|要|修正|惜しい/i.test(verdict)) {
           grammarVerdictEl.className = "rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-900";
         } else {
           grammarVerdictEl.className = "rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900";
         }
 
-        grammarSvocEl.textContent = svoc;
-        grammarUsageEl.textContent = usageNote;
+        grammarCommentEl.textContent = comment;
 
         if (naturalExample) {
           grammarExampleTextEl.textContent = naturalExample;
@@ -588,10 +578,10 @@
             row.appendChild(ja);
           }
 
-          if (isUser && entry.grammar && entry.grammar.svoc) {
+          if (isUser && entry.grammar && entry.grammar.comment) {
             const g = document.createElement("div");
             g.className = "mt-0.5 text-[11px] text-sky-800";
-            g.textContent = "[" + (entry.grammar.verdict || "確認") + "] " + entry.grammar.svoc;
+            g.textContent = "[" + (entry.grammar.verdict || "確認") + "] " + entry.grammar.comment;
             row.appendChild(g);
           }
 
@@ -620,8 +610,7 @@
             teacherMood: "happy",
             grammarCheck: {
               verdict: "要確認",
-              svoc: "JSON解析に失敗したため簡易表示です。",
-              usageNote: "",
+              comment: "JSON解析に失敗したため簡易表示です。",
               naturalExample: ""
             }
           };
@@ -668,7 +657,7 @@
           "Also provide a casual, natural Japanese translation of your reply in replyJa.",
           "Choose studentMood from: normal, happy, very_happy, low.",
           "Choose teacherMood reflecting how the teacher's tone feels: normal, happy, very_happy.",
-          "Also inspect the teacher's latest English input and fill grammarCheck in concise Japanese: verdict (e.g. 自然, 少し不自然, 要修正), svoc (sentence pattern like SVO / SVOC and brief element breakdown), usageNote (grammar/preposition/collocation feedback), and naturalExample (a natural English phrasing if needed, or empty string if already natural)."
+          "Also act as a Japanese high school English teacher coaching for university entrance exams (受験英語). Inspect the teacher's latest English input and fill grammarCheck in concise Japanese (1-2 short sentences): verdict (e.g. 自然, 惜しい, 要修正), comment (combine sentence structure like SVO/SVOC, key grammar/preposition/collocation rules, and exam tips such as common mistakes or useful paraphrases naturally into one helpful note), and naturalExample (a more natural or exam-friendly English sentence if helpful, or empty string if already great)."
         ].join(" ");
 
         const recent = conversationHistory.slice(-12).map(function (item) {
@@ -695,11 +684,10 @@
                   type: "OBJECT",
                   properties: {
                     verdict: { type: "STRING" },
-                    svoc: { type: "STRING" },
-                    usageNote: { type: "STRING" },
+                    comment: { type: "STRING" },
                     naturalExample: { type: "STRING" }
                   },
-                  propertyOrdering: ["verdict", "svoc", "usageNote", "naturalExample"]
+                  propertyOrdering: ["verdict", "comment", "naturalExample"]
                 }
               },
               propertyOrdering: ["replyEn", "replyJa", "studentMood", "teacherMood", "grammarCheck"]
