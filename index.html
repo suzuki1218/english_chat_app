@@ -17,11 +17,16 @@
       --font-en: "Fredoka", "M PLUS Rounded 1c", sans-serif;
     }
 
+    html,
+    body {
+      height: 100%;
+    }
+
     body {
       font-family: var(--font-jp);
       background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 55%, #fde68a 100%);
       color: #292524;
-      min-height: 100vh;
+      overflow-x: hidden;
     }
 
     .font-en {
@@ -30,8 +35,8 @@
 
     .sprite-slot {
       position: relative;
-      height: 220px;
-      padding-bottom: 8px;
+      height: clamp(120px, 21dvh, 175px);
+      padding-bottom: 4px;
       display: flex;
       align-items: flex-end;
       justify-content: center;
@@ -44,7 +49,7 @@
 
     @media (min-width: 768px) {
       .sprite-slot {
-        height: 280px;
+        height: clamp(150px, 24dvh, 215px);
       }
     }
 
@@ -69,7 +74,7 @@
     @keyframes teacherSlideInRight {
       0% {
         opacity: 0;
-        transform: translateX(140px) scaleX(-1);
+        transform: translateX(120px) scaleX(-1);
       }
       100% {
         opacity: 1;
@@ -87,11 +92,11 @@
 
     .mood-very_happy {
       filter: brightness(1.06) saturate(1.16);
-      transform: translateY(-4px);
+      transform: translateY(-3px);
     }
 
     .teacher-flip.mood-very_happy {
-      transform: scaleX(-1) translateY(-4px);
+      transform: scaleX(-1) translateY(-3px);
     }
 
     .mood-low {
@@ -100,35 +105,35 @@
 
     .speech-bubble {
       position: relative;
-      border-radius: 1.25rem;
-      padding: 0.65rem 0.95rem;
-      box-shadow: 0 6px 18px rgba(41, 37, 36, 0.12);
+      border-radius: 1rem;
+      padding: 0.45rem 0.75rem;
+      box-shadow: 0 4px 12px rgba(41, 37, 36, 0.1);
       transition: opacity 0.2s ease, transform 0.2s ease;
     }
 
     .speech-bubble::after {
       content: "";
       position: absolute;
-      bottom: -10px;
+      bottom: -8px;
       width: 0;
       height: 0;
-      border-left: 10px solid transparent;
-      border-right: 10px solid transparent;
+      border-left: 8px solid transparent;
+      border-right: 8px solid transparent;
     }
 
     .bubble-student::after {
-      left: 28px;
-      border-top: 11px solid #ffffff;
+      left: 22px;
+      border-top: 9px solid #ffffff;
     }
 
     .bubble-teacher::after {
-      right: 28px;
-      border-top: 11px solid #fef3c7;
+      right: 22px;
+      border-top: 9px solid #fef3c7;
     }
 
     .bubble-idle {
-      opacity: 0.65;
-      transform: scale(0.98);
+      opacity: 0.68;
+      transform: scale(0.985);
     }
 
     .bubble-active {
@@ -137,65 +142,65 @@
     }
   </style>
 </head>
-<body class="px-3 py-3 sm:px-6 sm:py-5">
-  <main class="mx-auto flex w-full max-w-5xl flex-col gap-3">
+<body class="px-2.5 py-2 sm:px-5 sm:py-3">
+  <main class="mx-auto flex min-h-[calc(100dvh-1rem)] w-full max-w-5xl flex-col justify-between gap-2 sm:min-h-[calc(100dvh-1.5rem)] sm:gap-2.5">
     <!-- 最上部：ターゲット1200風 単語パネル10個（タイトル帯なし） -->
-    <section class="rounded-3xl border border-amber-200/90 bg-white/90 p-3 shadow-sm backdrop-blur">
-      <div class="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
-        <div class="flex items-center gap-2 text-xs font-bold text-stone-700">
-          <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-amber-900">TARGET 1200</span>
+    <section class="shrink-0 rounded-2xl border border-amber-200/90 bg-white/90 px-2.5 py-2 shadow-sm backdrop-blur sm:px-3.5">
+      <div class="mb-1.5 flex flex-wrap items-center justify-between gap-1.5">
+        <div class="flex items-center gap-1.5 text-[11px] font-bold text-stone-700">
+          <span class="rounded-full bg-amber-100 px-2 py-0.5 text-amber-900">TARGET 1200</span>
           <span id="progressTextEl">達成: 0 / 10</span>
-          <span id="clearBadgeEl" class="hidden rounded-full bg-emerald-600 px-2.5 py-0.5 text-white">CLEAR!</span>
+          <span id="clearBadgeEl" class="hidden rounded-full bg-emerald-600 px-2 py-0.5 text-white">CLEAR!</span>
         </div>
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1">
           <button
             id="shuffleWordsBtn"
             type="button"
-            class="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-900 hover:bg-amber-100"
+            class="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
           >
             10語入れ替え
           </button>
           <button
             id="logToggleBtn"
             type="button"
-            class="rounded-full border border-stone-300 bg-white px-3 py-1 text-xs font-bold text-stone-700 hover:bg-stone-100"
+            class="rounded-full border border-stone-300 bg-white px-2.5 py-0.5 text-[11px] font-bold text-stone-700 hover:bg-stone-100"
           >
             履歴
           </button>
           <button
             id="resetChatBtn"
             type="button"
-            class="rounded-full border border-stone-300 bg-white px-3 py-1 text-xs font-bold text-stone-700 hover:bg-stone-100"
+            class="rounded-full border border-stone-300 bg-white px-2.5 py-0.5 text-[11px] font-bold text-stone-700 hover:bg-stone-100"
           >
             リセット
           </button>
         </div>
       </div>
-      <div id="wordGridEl" class="grid grid-cols-2 gap-1.5 sm:grid-cols-5"></div>
+      <div id="wordGridEl" class="grid grid-cols-2 gap-1 sm:grid-cols-5"></div>
     </section>
 
-    <!-- 立ち絵・吹き出しエリア（解説枠ぶん少し高さを圧縮） -->
-    <section class="relative overflow-x-clip rounded-3xl border border-amber-200 bg-gradient-to-b from-sky-100/80 via-amber-50/90 to-emerald-50/80 px-3 pt-3 shadow-md sm:px-8 sm:pt-4">
-      <div class="grid grid-cols-2 items-end gap-3 sm:gap-6">
+    <!-- ステージ枠：立ち絵・吹き出し（1画面収まり優先で高さを圧縮） -->
+    <section class="relative flex min-h-0 flex-1 flex-col justify-between overflow-x-clip rounded-2xl border border-amber-200 bg-gradient-to-b from-sky-100/80 via-amber-50/90 to-emerald-50/80 px-2.5 pt-2.5 shadow-md sm:px-6 sm:pt-3">
+      <div class="grid min-h-0 flex-1 grid-cols-2 items-end gap-2.5 sm:gap-5">
         <!-- 左：生徒 -->
-        <div class="flex flex-col items-stretch gap-2.5">
+        <div class="flex h-full flex-col justify-end gap-1.5">
           <div id="studentBubbleEl" class="speech-bubble bubble-student bubble-active border border-amber-200 bg-white">
-            <div class="mb-1 flex items-center justify-between gap-2">
-              <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+            <div class="mb-0.5 flex items-center justify-between gap-1.5">
+              <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
                 Student
               </span>
               <button
                 id="hintToggleBtn"
                 type="button"
-                class="rounded-full border border-stone-200 bg-stone-50 px-2.5 py-0.5 text-[11px] font-bold text-stone-600 hover:bg-stone-100"
+                class="rounded-full border border-stone-200 bg-stone-50 px-2 py-0.5 text-[10px] font-bold text-stone-600 hover:bg-stone-100"
               >
                 訳を見る
               </button>
             </div>
-            <p id="studentTextEl" class="font-en text-sm font-semibold leading-snug text-stone-800 sm:text-base">
+            <p id="studentTextEl" class="font-en line-clamp-2 text-xs font-semibold leading-snug text-stone-800 sm:text-sm">
               Hey! Welcome to the nurse's office. How are you feeling today?
             </p>
-            <p id="studentHintEl" class="mt-1.5 hidden rounded-lg bg-stone-100 px-2.5 py-1.5 text-xs text-stone-600">
+            <p id="studentHintEl" class="mt-1 hidden rounded-md bg-stone-100 px-2 py-1 text-[11px] text-stone-600">
               やあ！保健室へようこそ。今日の調子はどう？
             </p>
           </div>
@@ -211,14 +216,14 @@
         </div>
 
         <!-- 右：先生 -->
-        <div class="flex flex-col items-stretch gap-2.5">
+        <div class="flex h-full flex-col justify-end gap-1.5">
           <div id="teacherBubbleEl" class="speech-bubble bubble-teacher bubble-idle border border-amber-300 bg-amber-100/95">
-            <div class="mb-1 flex items-center justify-between gap-2">
-              <span class="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+            <div class="mb-0.5 flex items-center justify-between gap-1.5">
+              <span class="rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-amber-900">
                 Teacher (You)
               </span>
             </div>
-            <p id="teacherTextEl" class="font-en text-sm font-semibold leading-snug text-stone-800 sm:text-base">
+            <p id="teacherTextEl" class="font-en line-clamp-2 text-xs font-semibold leading-snug text-stone-800 sm:text-sm">
               …
             </p>
           </div>
@@ -234,15 +239,15 @@
         </div>
       </div>
 
-      <div class="mt-2 border-t border-amber-200/80 bg-white/95 -mx-3 px-4 py-2 sm:-mx-8 sm:px-6">
-        <div id="loadingRowEl" class="hidden items-center gap-2 text-xs font-medium text-amber-700">
-          <span class="inline-block h-2.5 w-2.5 animate-ping rounded-full bg-amber-500"></span>
+      <div class="-mx-2.5 mt-1.5 shrink-0 border-t border-amber-200/80 bg-white/95 px-3 py-1 sm:-mx-6 sm:px-5">
+        <div id="loadingRowEl" class="hidden items-center gap-2 text-[11px] font-medium text-amber-700">
+          <span class="inline-block h-2 w-2 animate-ping rounded-full bg-amber-500"></span>
           <span>返事とSVOC・語法をチェック中...</span>
         </div>
 
         <div
           id="errorBoxEl"
-          class="hidden rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700"
+          class="hidden rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-medium text-red-700"
         ></div>
       </div>
     </section>
@@ -250,53 +255,53 @@
     <!-- 自由入力の直上：SVOC・語法解説枠 -->
     <section
       id="grammarPanelEl"
-      class="rounded-3xl border border-sky-200 bg-white/95 px-4 py-3 shadow-sm sm:px-5"
+      class="shrink-0 rounded-2xl border border-sky-200 bg-white/95 px-3 py-2 shadow-sm sm:px-4"
     >
-      <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <span class="rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-bold text-sky-900">
-            SVOC / 語法チェック
+      <div class="mb-1 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <span class="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-900">
+            SVOC / 語法
           </span>
           <span
             id="grammarVerdictEl"
-            class="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-bold text-stone-600"
+            class="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-600"
           >
             未判定
           </span>
         </div>
-        <span id="grammarTargetEl" class="font-en truncate text-xs text-stone-500"></span>
+        <span id="grammarTargetEl" class="font-en truncate text-[11px] text-stone-500"></span>
       </div>
 
-      <div class="grid gap-1.5 text-xs text-stone-700 sm:grid-cols-2">
-        <div class="rounded-xl bg-sky-50/70 px-3 py-2">
-          <span class="font-bold text-sky-900">文型・SVOC：</span>
-          <span id="grammarSvocEl">英文を送信すると文型と要素分解が表示されます。</span>
+      <div class="grid gap-1 text-[11px] text-stone-700 sm:grid-cols-2">
+        <div class="truncate rounded-lg bg-sky-50/70 px-2.5 py-1">
+          <span class="font-bold text-sky-900">文型：</span>
+          <span id="grammarSvocEl">英文を送信するとSVOCが表示されます。</span>
         </div>
-        <div class="rounded-xl bg-amber-50/70 px-3 py-2">
-          <span class="font-bold text-amber-900">語法・改善案：</span>
-          <span id="grammarUsageEl">時制・前置詞・コロケーションの妥当性を確認します。</span>
+        <div class="truncate rounded-lg bg-amber-50/70 px-2.5 py-1">
+          <span class="font-bold text-amber-900">語法：</span>
+          <span id="grammarUsageEl">時制・前置詞・表現を確認します。</span>
         </div>
       </div>
-      <p id="grammarExampleEl" class="mt-1.5 hidden rounded-xl bg-stone-100 px-3 py-1.5 text-xs text-stone-700">
-        <span class="font-bold text-stone-800">自然な例：</span>
+      <p id="grammarExampleEl" class="mt-1 hidden truncate rounded-lg bg-stone-100 px-2.5 py-1 text-[11px] text-stone-700">
+        <span class="font-bold text-stone-800">例：</span>
         <span id="grammarExampleTextEl" class="font-en"></span>
       </p>
     </section>
 
     <!-- 台詞入力欄 -->
-    <section class="rounded-3xl border border-amber-200 bg-white/95 p-3.5 shadow-sm sm:p-4">
-      <form id="chatForm" class="flex flex-col gap-2 sm:flex-row">
+    <section class="shrink-0 rounded-2xl border border-amber-200 bg-white/95 px-3 py-2 shadow-sm sm:px-4">
+      <form id="chatForm" class="flex gap-2">
         <input
           id="replyInput"
           type="text"
           placeholder="先生の台詞を英語で入力（例: Do you have any symptoms like a fever?）"
           autocomplete="off"
-          class="flex-1 rounded-2xl border border-stone-300 bg-white px-4 py-2.5 text-sm text-stone-800 focus:border-amber-500 focus:outline-none"
+          class="min-w-0 flex-1 rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs text-stone-800 focus:border-amber-500 focus:outline-none sm:text-sm"
         />
         <button
           id="sendBtn"
           type="submit"
-          class="rounded-2xl bg-stone-800 px-6 py-2.5 text-sm font-bold text-white hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-50"
+          class="shrink-0 rounded-xl bg-stone-800 px-4 py-2 text-xs font-bold text-white hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:text-sm"
         >
           送信
         </button>
@@ -305,10 +310,10 @@
 
     <section
       id="logPanelEl"
-      class="hidden rounded-3xl border border-stone-200 bg-white/95 p-4 shadow-sm sm:p-5"
+      class="hidden rounded-2xl border border-stone-200 bg-white/95 p-3.5 shadow-sm"
     >
-      <h2 class="mb-3 text-sm font-bold text-stone-700">会話履歴</h2>
-      <div id="logListEl" class="flex max-h-72 flex-col gap-2 overflow-y-auto text-sm"></div>
+      <h2 class="mb-2 text-xs font-bold text-stone-700">会話履歴</h2>
+      <div id="logListEl" class="flex max-h-56 flex-col gap-1.5 overflow-y-auto text-xs"></div>
     </section>
   </main>
 
@@ -387,10 +392,10 @@
 
       function resetGrammarPanel() {
         grammarVerdictEl.textContent = "未判定";
-        grammarVerdictEl.className = "rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-bold text-stone-600";
+        grammarVerdictEl.className = "rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-600";
         grammarTargetEl.textContent = "";
-        grammarSvocEl.textContent = "英文を送信すると文型と要素分解が表示されます。";
-        grammarUsageEl.textContent = "時制・前置詞・コロケーションの妥当性を確認します。";
+        grammarSvocEl.textContent = "英文を送信するとSVOCが表示されます。";
+        grammarUsageEl.textContent = "時制・前置詞・表現を確認します。";
         grammarExampleTextEl.textContent = "";
         grammarExampleEl.classList.add("hidden");
       }
@@ -405,9 +410,9 @@
         grammarVerdictEl.textContent = verdict;
 
         if (/自然|ok|correct|good/i.test(verdict) && !/不自然|誤|要|修正/i.test(verdict)) {
-          grammarVerdictEl.className = "rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-900";
+          grammarVerdictEl.className = "rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-900";
         } else {
-          grammarVerdictEl.className = "rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900";
+          grammarVerdictEl.className = "rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900";
         }
 
         grammarSvocEl.textContent = svoc;
@@ -446,7 +451,7 @@
           btn.type = "button";
           btn.setAttribute("aria-pressed", String(isRevealed));
           btn.className = [
-            "flex items-center justify-between gap-1.5 rounded-xl border px-2.5 py-1.5 text-left transition",
+            "flex items-center justify-between gap-1 rounded-lg border px-2 py-1 text-left transition",
             isDone
               ? "border-emerald-400 bg-emerald-50 text-emerald-950"
               : "border-amber-200 bg-white text-stone-800 hover:bg-amber-50"
@@ -456,13 +461,13 @@
           left.className = "flex min-w-0 items-center gap-1";
 
           const enSpan = document.createElement("span");
-          enSpan.className = "font-en truncate text-xs font-bold sm:text-sm";
+          enSpan.className = "font-en truncate text-[11px] font-bold sm:text-xs";
           enSpan.textContent = item.en;
           left.appendChild(enSpan);
 
           if (isDone) {
             const okBadge = document.createElement("span");
-            okBadge.className = "shrink-0 rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold text-white";
+            okBadge.className = "shrink-0 rounded-full bg-emerald-600 px-1 py-0.2 text-[9px] font-bold text-white";
             okBadge.textContent = "OK";
             left.appendChild(okBadge);
           }
@@ -471,7 +476,7 @@
 
           if (isRevealed) {
             const jaSpan = document.createElement("span");
-            jaSpan.className = "shrink-0 text-[11px] font-medium text-stone-600";
+            jaSpan.className = "shrink-0 text-[10px] font-medium text-stone-600";
             jaSpan.textContent = item.ja;
             btn.appendChild(jaSpan);
           }
@@ -568,11 +573,11 @@
           const row = document.createElement("div");
           const isUser = entry.role === "user";
           row.className = isUser
-            ? "rounded-2xl bg-amber-100/80 px-3.5 py-2 text-stone-800"
-            : "rounded-2xl bg-stone-100 px-3.5 py-2 text-stone-800";
+            ? "rounded-xl bg-amber-100/80 px-3 py-1.5 text-stone-800"
+            : "rounded-xl bg-stone-100 px-3 py-1.5 text-stone-800";
 
           const speaker = document.createElement("div");
-          speaker.className = "text-[11px] font-bold text-stone-500";
+          speaker.className = "text-[10px] font-bold text-stone-500";
           speaker.textContent = isUser ? "Teacher (You)" : "Student";
 
           const body = document.createElement("div");
@@ -584,14 +589,14 @@
 
           if (!isUser && entry.ja) {
             const ja = document.createElement("div");
-            ja.className = "mt-1 text-xs text-stone-500";
+            ja.className = "mt-0.5 text-[11px] text-stone-500";
             ja.textContent = entry.ja;
             row.appendChild(ja);
           }
 
           if (isUser && entry.grammar && entry.grammar.svoc) {
             const g = document.createElement("div");
-            g.className = "mt-1 text-xs text-sky-800";
+            g.className = "mt-0.5 text-[11px] text-sky-800";
             g.textContent = "[" + (entry.grammar.verdict || "確認") + "] " + entry.grammar.svoc;
             row.appendChild(g);
           }
