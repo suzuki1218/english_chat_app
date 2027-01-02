@@ -28,34 +28,39 @@
       font-family: var(--font-en);
     }
 
-    .sprite-slot {
+   .sprite-slot {
       position: relative;
-      height: 260px;
+      height: 268px;
+      padding-bottom: 6px;
       display: flex;
       align-items: flex-end;
       justify-content: center;
-      overflow: hidden;
-    }
-
-    .teacher-slot {
       overflow: visible;
     }
 
     @media (min-width: 768px) {
       .sprite-slot {
-        height: 330px;
+        height: 340px;
       }
     }
 
     .sprite-img {
+      display: block;
+      max-width: 100%;
       max-height: 100%;
       width: auto;
+      height: auto;
       object-fit: contain;
       object-position: bottom center;
       user-select: none;
       -webkit-user-drag: none;
       transition: transform 0.25s ease, filter 0.25s ease;
     }
+
+    .teacher-slot {
+      overflow: visible;
+    }
+
 
     .teacher-flip {
       transform: scaleX(-1);
@@ -170,8 +175,7 @@
       <div id="wordGridEl" class="grid grid-cols-2 gap-1.5 sm:grid-cols-5"></div>
     </section>
 
-    <section class="relative overflow-hidden rounded-3xl border border-amber-200 bg-gradient-to-b from-sky-100/80 via-amber-50/90 to-emerald-50/80 px-3 pt-4 shadow-md sm:px-8 sm:pt-6">
-      <div class="grid grid-cols-2 items-end gap-3 sm:gap-6">
+    <section class="relative overflow-x-clip rounded-3xl border border-amber-200 bg-gradient-to-b from-sky-100/80 via-amber-50/90 to-emerald-50/80 px-3 pt-4 shadow-md sm:px-8 sm:pt-6">      <div class="grid grid-cols-2 items-end gap-3 sm:gap-6">
         <!-- 左：生徒 -->
         <div class="flex flex-col items-stretch gap-2">
           <div id="studentBubbleEl" class="speech-bubble bubble-student bubble-active border border-amber-200 bg-white">
