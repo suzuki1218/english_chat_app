@@ -35,7 +35,8 @@
 
     .sprite-slot {
       position: relative;
-      height: clamp(120px, 21dvh, 175px);
+      flex: 1 1 auto;
+      min-height: 0;
       padding-bottom: 4px;
       display: flex;
       align-items: flex-end;
@@ -47,18 +48,11 @@
       overflow: visible;
     }
 
-    @media (min-width: 768px) {
-      .sprite-slot {
-        height: clamp(150px, 24dvh, 215px);
-      }
-    }
-
     .sprite-img {
       display: block;
       max-width: 100%;
-      max-height: 100%;
+      height: 100%;
       width: auto;
-      height: auto;
       object-fit: contain;
       object-position: bottom center;
       user-select: none;
@@ -179,11 +173,11 @@
       <div id="wordGridEl" class="grid grid-cols-2 gap-1 sm:grid-cols-5"></div>
     </section>
 
-    <!-- ステージ枠：立ち絵・吹き出し（1画面収まり優先で高さを圧縮） -->
+    <!-- ステージ枠：立ち絵・吹き出し（上寄せ＆立ち絵拡大） -->
     <section class="relative flex min-h-0 flex-1 flex-col justify-between overflow-x-clip rounded-2xl border border-amber-200 bg-gradient-to-b from-sky-100/80 via-amber-50/90 to-emerald-50/80 px-2.5 pt-2.5 shadow-md sm:px-6 sm:pt-3">
-      <div class="grid min-h-0 flex-1 grid-cols-2 items-end gap-2.5 sm:gap-5">
+      <div class="grid min-h-0 flex-1 grid-cols-2 items-stretch gap-2.5 sm:gap-5">
         <!-- 左：生徒 -->
-        <div class="flex h-full flex-col justify-end gap-1.5">
+        <div class="flex h-full min-h-0 flex-col justify-between gap-1.5">
           <div id="studentBubbleEl" class="speech-bubble bubble-student bubble-active border border-amber-200 bg-white">
             <div class="mb-0.5 flex items-center justify-between gap-1.5">
               <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
@@ -216,7 +210,7 @@
         </div>
 
         <!-- 右：先生 -->
-        <div class="flex h-full flex-col justify-end gap-1.5">
+        <div class="flex h-full min-h-0 flex-col justify-between gap-1.5">
           <div id="teacherBubbleEl" class="speech-bubble bubble-teacher bubble-idle border border-amber-300 bg-amber-100/95">
             <div class="mb-0.5 flex items-center justify-between gap-1.5">
               <span class="rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-amber-900">
