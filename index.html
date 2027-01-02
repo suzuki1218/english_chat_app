@@ -179,11 +179,8 @@
       <div class="grid min-h-0 flex-1 grid-cols-2 items-stretch gap-2.5 sm:gap-5">
         <!-- 左：生徒 -->
         <div class="flex h-full min-h-0 flex-col justify-between gap-1.5">
-          <div id="studentBubbleEl" class="speech-bubble bubble-student bubble-active border border-amber-200 bg-white">
-            <div class="mb-0.5 flex items-center justify-between gap-1.5">
-              <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
-                Student
-              </span>
+         <div id="studentBubbleEl" class="speech-bubble bubble-student bubble-active border border-amber-200 bg-white">
+            <div class="mb-1 flex justify-end">
               <button
                 id="hintToggleBtn"
                 type="button"
@@ -192,6 +189,13 @@
                 訳を見る
               </button>
             </div>
+            <p id="studentTextEl" class="font-en line-clamp-2 text-sm font-semibold leading-snug text-stone-800 sm:text-lg">
+              Hey! Welcome to the nurse's office. How are you feeling today?
+            </p>
+            <p id="studentHintEl" class="mt-1 hidden rounded-md bg-stone-100 px-2 py-1 text-xs text-stone-600">
+              やあ！保健室へようこそ。今日の調子はどう？
+            </p>
+          </div>
             <p id="studentTextEl" class="font-en line-clamp-2 text-xs font-semibold leading-snug text-stone-800 sm:text-sm">
               Hey! Welcome to the nurse's office. How are you feeling today?
             </p>
@@ -212,13 +216,8 @@
 
         <!-- 右：先生 -->
         <div class="flex h-full min-h-0 flex-col justify-between gap-1.5">
-          <div id="playerBubbleEl" class="speech-bubble bubble-player bubble-idle border border-amber-300 bg-amber-100/95">
-            <div class="mb-0.5 flex items-center justify-between gap-1.5">
-              <span class="rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-amber-900">
-                player (You)
-              </span>
-            </div>
-            <p id="playerTextEl" class="font-en line-clamp-2 text-xs font-semibold leading-snug text-stone-800 sm:text-sm">
+         <div id="playerBubbleEl" class="speech-bubble bubble-player bubble-idle border border-amber-300 bg-amber-100/95">
+            <p id="playerTextEl" class="font-en line-clamp-2 text-sm font-semibold leading-snug text-stone-800 sm:text-lg">
               …
             </p>
           </div>
