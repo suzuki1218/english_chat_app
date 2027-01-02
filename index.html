@@ -135,32 +135,40 @@
 </head>
 <body class="px-3 py-4 sm:px-6 sm:py-6">
   <main class="mx-auto flex w-full max-w-5xl flex-col gap-4">
-    <header class="flex flex-wrap items-center justify-between gap-2 rounded-3xl border border-amber-200/90 bg-white/85 px-5 py-3 shadow-sm backdrop-blur">
-      <div>
-        <h1 class="text-lg font-extrabold tracking-wide text-stone-800 sm:text-xl">
-          保健室で英語トーク
-        </h1>
-        <p class="text-xs text-stone-500">
-          好きなタイミングで英語チャットできます。
-        </p>
+    <!-- 最上部：ターゲット1200風 単語パネル10個（タイトル帯なし） -->
+    <section class="rounded-3xl border border-amber-200/90 bg-white/90 p-3 shadow-sm backdrop-blur sm:p-4">
+      <div class="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
+        <div class="flex items-center gap-2 text-xs font-bold text-stone-700">
+          <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-amber-900">TARGET 1200</span>
+          <span id="progressTextEl">達成: 0 / 10</span>
+          <span id="clearBadgeEl" class="hidden rounded-full bg-emerald-600 px-2.5 py-0.5 text-white">CLEAR!</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button
+            id="shuffleWordsBtn"
+            type="button"
+            class="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-900 hover:bg-amber-100"
+          >
+            10語入れ替え
+          </button>
+          <button
+            id="logToggleBtn"
+            type="button"
+            class="rounded-full border border-stone-300 bg-white px-3 py-1 text-xs font-bold text-stone-700 hover:bg-stone-100"
+          >
+            履歴
+          </button>
+          <button
+            id="resetChatBtn"
+            type="button"
+            class="rounded-full border border-stone-300 bg-white px-3 py-1 text-xs font-bold text-stone-700 hover:bg-stone-100"
+          >
+            リセット
+          </button>
+        </div>
       </div>
-      <div class="flex items-center gap-2">
-        <button
-          id="logToggleBtn"
-          type="button"
-          class="rounded-full border border-stone-300 bg-white px-3.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-100"
-        >
-          履歴を開く
-        </button>
-        <button
-          id="resetChatBtn"
-          type="button"
-          class="rounded-full border border-amber-300 bg-amber-50 px-3.5 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-100"
-        >
-          会話をリセット
-        </button>
-      </div>
-    </header>
+      <div id="wordGridEl" class="grid grid-cols-2 gap-2 sm:grid-cols-5"></div>
+    </section>
 
     <section class="relative overflow-hidden rounded-3xl border border-amber-200 bg-gradient-to-b from-sky-100/80 via-amber-50/90 to-emerald-50/80 px-3 pt-4 shadow-md sm:px-8 sm:pt-6">
       <div class="grid grid-cols-2 items-end gap-3 sm:gap-6">
@@ -206,7 +214,7 @@
               </span>
             </div>
             <p id="teacherTextEl" class="font-en text-base font-semibold leading-snug text-stone-800 sm:text-lg">
-              Type in English below to start talking!
+              Guide the student to say the 10 words!
             </p>
           </div>
           <div id="teacherSlotEl" class="sprite-slot teacher-slot">
@@ -240,7 +248,7 @@
         <input
           id="replyInput"
           type="text"
-          placeholder="先生の台詞を英語で入力（例: Hi! Did you sleep well last night?）"
+          placeholder="先生の台詞を英語で入力（例: Do you have any symptoms like a fever?）"
           autocomplete="off"
           class="flex-1 rounded-2xl border border-stone-300 bg-white px-4 py-3 text-sm text-stone-800 focus:border-amber-500 focus:outline-none"
         />
@@ -268,6 +276,30 @@
       const API_KEY_STORAGE_KEY = "nurse_chat_gemini_api_key";
       const GEMINI_MODEL = "gemini-3.5-flash-lite";
 
+      const WORD_POOL = [
+        { en: "symptom", ja: "症状", stems: ["symptom"] },
+        { en: "dizzy", ja: "めまいがする", stems: ["dizzi", "dizzy"] },
+        { en: "recover", ja: "回復する", stems: ["recover"] },
+        { en: "appointment", ja: "予約・診察", stems: ["appoint"] },
+        { en: "ache", ja: "うずく・痛み", stems: ["ache", "aching"] },
+        { en: "prescription", ja: "処方箋", stems: ["prescri"] },
+        { en: "exhausted", ja: "へとへとの", stems: ["exhaust"] },
+        { en: "relieve", ja: "和らげる", stems: ["reliev"] },
+        { en: "fever", ja: "発熱・熱", stems: ["fever"] },
+        { en: "allergy", ja: "アレルギー", stems: ["allerg"] },
+        { en: "hydrate", ja: "水分補給する", stems: ["hydrat"] },
+        { en: "nausea", ja: "吐き気", stems: ["nausea"] },
+        { en: "appetite", ja: "食欲", stems: ["appetit"] },
+        { en: "insomnia", ja: "不眠症", stems: ["insomnia"] },
+        { en: "infection", ja: "感染症", stems: ["infect"] },
+        { en: "diagnosis", ja: "診断", stems: ["diagnos"] }
+      ];
+
+      const wordGridEl = document.getElementById("wordGridEl");
+      const progressTextEl = document.getElementById("progressTextEl");
+      const clearBadgeEl = document.getElementById("clearBadgeEl");
+      const shuffleWordsBtn = document.getElementById("shuffleWordsBtn");
+
       const chatForm = document.getElementById("chatForm");
       const replyInput = document.getElementById("replyInput");
       const sendBtn = document.getElementById("sendBtn");
@@ -291,6 +323,10 @@
       const logListEl = document.getElementById("logListEl");
       const resetChatBtn = document.getElementById("resetChatBtn");
 
+      let activeWords = [];
+      let clearedWords = new Set();
+      let revealedWords = new Set();
+
       let isSending = false;
       let isHintOpen = false;
       let conversationHistory = [
@@ -300,6 +336,103 @@
           ja: "やあ！保健室へようこそ。今日の調子はどう？"
         }
       ];
+
+      function pickRandomWords(count) {
+        const copy = WORD_POOL.slice();
+        for (let i = copy.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy.slice(0, count);
+      }
+
+      function renderWordPanels() {
+        wordGridEl.innerHTML = "";
+        let doneCount = 0;
+
+        activeWords.forEach(function (item) {
+          const key = item.en.toLowerCase();
+          const isDone = clearedWords.has(key);
+          const isRevealed = revealedWords.has(key);
+          if (isDone) doneCount += 1;
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.setAttribute("aria-pressed", String(isRevealed));
+          btn.className = [
+            "rounded-2xl border px-3 py-2 text-left transition",
+            isDone
+              ? "border-emerald-400 bg-emerald-50 text-emerald-950"
+              : "border-amber-200 bg-white text-stone-800 hover:bg-amber-50"
+          ].join(" ");
+
+          const top = document.createElement("div");
+          top.className = "flex items-center justify-between gap-1";
+
+          const enSpan = document.createElement("span");
+          enSpan.className = "font-en text-sm font-bold";
+          enSpan.textContent = item.en;
+          top.appendChild(enSpan);
+
+          if (isDone) {
+            const okBadge = document.createElement("span");
+            okBadge.className = "rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white";
+            okBadge.textContent = "OK";
+            top.appendChild(okBadge);
+          }
+
+          const jaDiv = document.createElement("div");
+          jaDiv.className = isRevealed
+            ? "mt-0.5 text-[11px] font-medium text-stone-700"
+            : "mt-0.5 text-[11px] text-stone-400";
+          jaDiv.textContent = isRevealed ? item.ja : "タップで意味";
+
+          btn.appendChild(top);
+          btn.appendChild(jaDiv);
+
+          btn.addEventListener("click", function () {
+            if (revealedWords.has(key)) {
+              revealedWords.delete(key);
+            } else {
+              revealedWords.add(key);
+            }
+            renderWordPanels();
+          });
+
+          wordGridEl.appendChild(btn);
+        });
+
+        progressTextEl.textContent = "達成: " + doneCount + " / " + activeWords.length;
+        clearBadgeEl.classList.toggle("hidden", activeWords.length === 0 || doneCount < activeWords.length);
+      }
+
+      function checkClearedWordsInText(text) {
+        const lower = String(text || "").toLowerCase();
+        if (!lower) return;
+
+        activeWords.forEach(function (item) {
+          const key = item.en.toLowerCase();
+          if (clearedWords.has(key)) return;
+          const matched = (item.stems || [key]).some(function (stem) {
+            return lower.indexOf(stem.toLowerCase()) !== -1;
+          });
+          if (matched) {
+            clearedWords.add(key);
+          }
+        });
+        renderWordPanels();
+      }
+
+      function resetWords(shuffle) {
+        if (shuffle || activeWords.length === 0) {
+          activeWords = pickRandomWords(10);
+        }
+        clearedWords = new Set();
+        revealedWords = new Set();
+        renderWordPanels();
+      }
 
       function showError(message) {
         if (!message) {
@@ -430,9 +563,11 @@
           ":generateContent?key=" +
           encodeURIComponent(apiKey);
 
+        const targetList = activeWords.map(function (w) { return w.en; }).join(", ");
         const systemPrompt = [
           "You are a friendly Japanese high school student hanging out in the cozy school nurse's office (保健室) chatting in English with the school nurse/teacher (the player).",
           "This is an endless, relaxed, cozy conversation with no turn limit, no scores, and no hearts.",
+          "Naturally weave in target vocabulary words when fitting the conversation: " + targetList + ".",
           "Reply naturally in simple, warm English (1 to 2 short sentences max).",
           "Also provide a casual, natural Japanese translation of your reply in replyJa.",
           "Choose studentMood from: normal, happy, very_happy, low.",
@@ -504,6 +639,10 @@
         return safeParseStudentJson(rawText);
       }
 
+      shuffleWordsBtn.addEventListener("click", function () {
+        resetWords(true);
+      });
+
       hintToggleBtn.addEventListener("click", function () {
         isHintOpen = !isHintOpen;
         studentHintEl.classList.toggle("hidden", !isHintOpen);
@@ -513,7 +652,7 @@
       logToggleBtn.addEventListener("click", function () {
         const isOpen = !logPanelEl.classList.contains("hidden");
         logPanelEl.classList.toggle("hidden", isOpen);
-        logToggleBtn.textContent = isOpen ? "履歴を開く" : "履歴を閉じる";
+        logToggleBtn.textContent = isOpen ? "履歴" : "閉じる";
         if (!isOpen) renderLog();
       });
 
@@ -527,13 +666,14 @@
         ];
         studentTextEl.textContent = conversationHistory[0].text;
         studentHintEl.textContent = conversationHistory[0].ja;
-        teacherTextEl.textContent = "Type in English below to start talking!";
+        teacherTextEl.textContent = "Guide the student to say the 10 words!";
         setActiveSpeaker("student");
         isHintOpen = false;
         studentHintEl.classList.add("hidden");
         hintToggleBtn.textContent = "訳を見る";
         applySprite(studentImgEl, studentSlotEl, "student", "normal");
         applySprite(teacherImgEl, teacherSlotEl, "teacher", "normal");
+        resetWords(false);
         showError("");
         renderLog();
         playTeacherEnter();
@@ -571,6 +711,8 @@
           studentHintEl.textContent = replyJa;
           setActiveSpeaker("student");
 
+          checkClearedWordsInText(replyEn);
+
           isHintOpen = false;
           studentHintEl.classList.add("hidden");
           hintToggleBtn.textContent = "訳を見る";
@@ -597,6 +739,7 @@
         }
       });
 
+      resetWords(true);
       renderLog();
       setActiveSpeaker("student");
       playTeacherEnter();
