@@ -167,7 +167,7 @@
           </button>
         </div>
       </div>
-      <div id="wordGridEl" class="grid grid-cols-2 gap-2 sm:grid-cols-5"></div>
+      <div id="wordGridEl" class="grid grid-cols-2 gap-1.5 sm:grid-cols-5"></div>
     </section>
 
     <section class="relative overflow-hidden rounded-3xl border border-amber-200 bg-gradient-to-b from-sky-100/80 via-amber-50/90 to-emerald-50/80 px-3 pt-4 shadow-md sm:px-8 sm:pt-6">
@@ -214,7 +214,7 @@
               </span>
             </div>
             <p id="teacherTextEl" class="font-en text-base font-semibold leading-snug text-stone-800 sm:text-lg">
-              Guide the student to say the 10 words!
+              …
             </p>
           </div>
           <div id="teacherSlotEl" class="sprite-slot teacher-slot">
@@ -278,20 +278,20 @@
 
       const WORD_POOL = [
         { en: "symptom", ja: "症状", stems: ["symptom"] },
-        { en: "dizzy", ja: "めまいがする", stems: ["dizzi", "dizzy"] },
-        { en: "recover", ja: "回復する", stems: ["recover"] },
-        { en: "appointment", ja: "予約・診察", stems: ["appoint"] },
-        { en: "ache", ja: "うずく・痛み", stems: ["ache", "aching"] },
+        { en: "dizzy", ja: "めまい", stems: ["dizzi", "dizzy"] },
+        { en: "recover", ja: "回復", stems: ["recover"] },
+        { en: "appointment", ja: "予約", stems: ["appoint"] },
+        { en: "ache", ja: "痛み", stems: ["ache", "aching"] },
         { en: "prescription", ja: "処方箋", stems: ["prescri"] },
-        { en: "exhausted", ja: "へとへとの", stems: ["exhaust"] },
+        { en: "exhausted", ja: "疲労", stems: ["exhaust"] },
         { en: "relieve", ja: "和らげる", stems: ["reliev"] },
-        { en: "fever", ja: "発熱・熱", stems: ["fever"] },
+        { en: "fever", ja: "発熱", stems: ["fever"] },
         { en: "allergy", ja: "アレルギー", stems: ["allerg"] },
-        { en: "hydrate", ja: "水分補給する", stems: ["hydrat"] },
+        { en: "hydrate", ja: "水分補給", stems: ["hydrat"] },
         { en: "nausea", ja: "吐き気", stems: ["nausea"] },
         { en: "appetite", ja: "食欲", stems: ["appetit"] },
-        { en: "insomnia", ja: "不眠症", stems: ["insomnia"] },
-        { en: "infection", ja: "感染症", stems: ["infect"] },
+        { en: "insomnia", ja: "不眠", stems: ["insomnia"] },
+        { en: "infection", ja: "感染", stems: ["infect"] },
         { en: "diagnosis", ja: "診断", stems: ["diagnos"] }
       ];
 
@@ -362,35 +362,35 @@
           btn.type = "button";
           btn.setAttribute("aria-pressed", String(isRevealed));
           btn.className = [
-            "rounded-2xl border px-3 py-2 text-left transition",
+            "flex items-center justify-between gap-1.5 rounded-xl border px-2.5 py-1.5 text-left transition",
             isDone
               ? "border-emerald-400 bg-emerald-50 text-emerald-950"
               : "border-amber-200 bg-white text-stone-800 hover:bg-amber-50"
           ].join(" ");
 
-          const top = document.createElement("div");
-          top.className = "flex items-center justify-between gap-1";
+          const left = document.createElement("div");
+          left.className = "flex min-w-0 items-center gap-1";
 
           const enSpan = document.createElement("span");
-          enSpan.className = "font-en text-sm font-bold";
+          enSpan.className = "font-en truncate text-xs font-bold sm:text-sm";
           enSpan.textContent = item.en;
-          top.appendChild(enSpan);
+          left.appendChild(enSpan);
 
           if (isDone) {
             const okBadge = document.createElement("span");
-            okBadge.className = "rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white";
+            okBadge.className = "shrink-0 rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold text-white";
             okBadge.textContent = "OK";
-            top.appendChild(okBadge);
+            left.appendChild(okBadge);
           }
 
-          const jaDiv = document.createElement("div");
-          jaDiv.className = isRevealed
-            ? "mt-0.5 text-[11px] font-medium text-stone-700"
-            : "mt-0.5 text-[11px] text-stone-400";
-          jaDiv.textContent = isRevealed ? item.ja : "タップで意味";
+          btn.appendChild(left);
 
-          btn.appendChild(top);
-          btn.appendChild(jaDiv);
+          if (isRevealed) {
+            const jaSpan = document.createElement("span");
+            jaSpan.className = "shrink-0 text-[11px] font-medium text-stone-600";
+            jaSpan.textContent = item.ja;
+            btn.appendChild(jaSpan);
+          }
 
           btn.addEventListener("click", function () {
             if (revealedWords.has(key)) {
@@ -666,7 +666,7 @@
         ];
         studentTextEl.textContent = conversationHistory[0].text;
         studentHintEl.textContent = conversationHistory[0].ja;
-        teacherTextEl.textContent = "Guide the student to say the 10 words!";
+        teacherTextEl.textContent = "…";
         setActiveSpeaker("student");
         isHintOpen = false;
         studentHintEl.classList.add("hidden");
