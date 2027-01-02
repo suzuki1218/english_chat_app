@@ -44,7 +44,7 @@
       overflow: visible;
     }
 
-    .teacher-slot {
+    .player-slot {
       overflow: visible;
     }
 
@@ -61,12 +61,12 @@
       transition: transform 0.25s ease, filter 0.25s ease;
     }
 
-    .teacher-flip {
+    .player-flip {
       transform: scaleX(-1);
       opacity: 0;
     }
 
-    @keyframes teacherSlideInRight {
+    @keyframes playerSlideInRight {
       0% {
         opacity: 0;
         transform: translateX(120px) scaleX(-1);
@@ -77,8 +77,8 @@
       }
     }
 
-    .teacher-enter {
-      animation: teacherSlideInRight 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    .player-enter {
+      animation: playerSlideInRight 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     .mood-happy {
@@ -90,7 +90,7 @@
       transform: translateY(-3px);
     }
 
-    .teacher-flip.mood-very_happy {
+    .player-flip.mood-very_happy {
       transform: scaleX(-1) translateY(-3px);
     }
 
@@ -121,7 +121,7 @@
       border-top: 9px solid #ffffff;
     }
 
-    .bubble-teacher::after {
+    .bubble-player::after {
       right: 22px;
       border-top: 9px solid #fef3c7;
     }
@@ -212,22 +212,22 @@
 
         <!-- 右：先生 -->
         <div class="flex h-full min-h-0 flex-col justify-between gap-1.5">
-          <div id="teacherBubbleEl" class="speech-bubble bubble-teacher bubble-idle border border-amber-300 bg-amber-100/95">
+          <div id="playerBubbleEl" class="speech-bubble bubble-player bubble-idle border border-amber-300 bg-amber-100/95">
             <div class="mb-0.5 flex items-center justify-between gap-1.5">
               <span class="rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-amber-900">
-                Teacher (You)
+                player (You)
               </span>
             </div>
-            <p id="teacherTextEl" class="font-en line-clamp-2 text-xs font-semibold leading-snug text-stone-800 sm:text-sm">
+            <p id="playerTextEl" class="font-en line-clamp-2 text-xs font-semibold leading-snug text-stone-800 sm:text-sm">
               …
             </p>
           </div>
-          <div id="teacherSlotEl" class="sprite-slot teacher-slot">
+          <div id="playerSlotEl" class="sprite-slot player-slot">
             <img
-              id="teacherImgEl"
-              src="teacher00.png"
+              id="playerImgEl"
+              src="player00.png"
               alt="保健室の先生"
-              class="sprite-img teacher-flip"
+              class="sprite-img player-flip"
               onerror="this.style.opacity='0.25';"
             />
           </div>
@@ -338,15 +338,15 @@
       const replyInput = document.getElementById("replyInput");
       const sendBtn = document.getElementById("sendBtn");
 
-      const teacherSlotEl = document.getElementById("teacherSlotEl");
+      const playerSlotEl = document.getElementById("playerSlotEl");
       const studentSlotEl = document.getElementById("studentSlotEl");
-      const teacherImgEl = document.getElementById("teacherImgEl");
+      const playerImgEl = document.getElementById("playerImgEl");
       const studentImgEl = document.getElementById("studentImgEl");
 
       const studentBubbleEl = document.getElementById("studentBubbleEl");
-      const teacherBubbleEl = document.getElementById("teacherBubbleEl");
+      const playerBubbleEl = document.getElementById("playerBubbleEl");
       const studentTextEl = document.getElementById("studentTextEl");
-      const teacherTextEl = document.getElementById("teacherTextEl");
+      const playerTextEl = document.getElementById("playerTextEl");
       const studentHintEl = document.getElementById("studentHintEl");
       const hintToggleBtn = document.getElementById("hintToggleBtn");
       const loadingRowEl = document.getElementById("loadingRowEl");
@@ -521,8 +521,8 @@
         const isStudent = speaker === "student";
         studentBubbleEl.classList.toggle("bubble-active", isStudent);
         studentBubbleEl.classList.toggle("bubble-idle", !isStudent);
-        teacherBubbleEl.classList.toggle("bubble-active", !isStudent);
-        teacherBubbleEl.classList.toggle("bubble-idle", isStudent);
+        playerBubbleEl.classList.toggle("bubble-active", !isStudent);
+        playerBubbleEl.classList.toggle("bubble-idle", isStudent);
       }
 
       function getApiKey() {
@@ -531,16 +531,16 @@
         return (fromWindow || fromStorage).trim();
       }
 
-      function playTeacherEnter() {
-        teacherImgEl.classList.remove("teacher-enter");
-        teacherImgEl.style.opacity = "0";
-        void teacherImgEl.offsetWidth;
-        teacherImgEl.style.opacity = "";
-        teacherImgEl.classList.add("teacher-enter");
+      function playplayerEnter() {
+        playerImgEl.classList.remove("player-enter");
+        playerImgEl.style.opacity = "0";
+        void playerImgEl.offsetWidth;
+        playerImgEl.style.opacity = "";
+        playerImgEl.classList.add("player-enter");
       }
 
       function applySprite(imgEl, slotEl, role, mood) {
-        const baseSrc = role === "teacher" ? "teacher00.png" : "student00.png";
+        const baseSrc = role === "player" ? "player00.png" : "student00.png";
         if (imgEl.getAttribute("src") !== baseSrc) {
           imgEl.setAttribute("src", baseSrc);
         }
@@ -562,7 +562,7 @@
 
           const speaker = document.createElement("div");
           speaker.className = "text-[10px] font-bold text-stone-500";
-          speaker.textContent = isUser ? "Teacher (You)" : "Student";
+          speaker.textContent = isUser ? "player (You)" : "Student";
 
           const body = document.createElement("div");
           body.className = isUser ? "mt-0.5" : "font-en mt-0.5 font-medium";
@@ -607,7 +607,7 @@
             replyEn: cleaned,
             replyJa: "",
             studentMood: "normal",
-            teacherMood: "happy",
+            playerMood: "happy",
             grammarCheck: {
               verdict: "要確認",
               comment: "JSON解析に失敗したため簡易表示です。",
@@ -650,14 +650,14 @@
 
         const targetList = activeWords.map(function (w) { return w.en; }).join(", ");
         const systemPrompt = [
-          "You are a friendly Japanese high school student hanging out in the cozy school nurse's office (保健室) chatting in English with the school nurse/teacher (the player).",
+          "You are a friendly Japanese high school student hanging out in the cozy school nurse's office (保健室) chatting in English with the school nurse/player (the player).",
           "This is an endless, relaxed, cozy conversation with no turn limit, no scores, and no hearts.",
           "Naturally weave in target vocabulary words when fitting the conversation: " + targetList + ".",
           "Reply naturally in simple, warm English (1 to 2 short sentences max).",
           "Also provide a casual, natural Japanese translation of your reply in replyJa.",
           "Choose studentMood from: normal, happy, very_happy, low.",
-          "Choose teacherMood reflecting how the teacher's tone feels: normal, happy, very_happy.",
-          "Also act as a Japanese high school English teacher coaching for university entrance exams (受験英語). Inspect the teacher's latest English input and fill grammarCheck in concise Japanese (1-2 short sentences): verdict (e.g. 自然, 惜しい, 要修正), comment (combine sentence structure like SVO/SVOC, key grammar/preposition/collocation rules, and exam tips such as common mistakes or useful paraphrases naturally into one helpful note), and naturalExample (a more natural or exam-friendly English sentence if helpful, or empty string if already great)."
+          "Choose playerMood reflecting how the player's tone feels: normal, happy, very_happy.",
+          "Also act as a Japanese high school English player coaching for university entrance exams (受験英語). Inspect the player's latest English input and fill grammarCheck in concise Japanese (1-2 short sentences): verdict (e.g. 自然, 惜しい, 要修正), comment (combine sentence structure like SVO/SVOC, key grammar/preposition/collocation rules, and exam tips such as common mistakes or useful paraphrases naturally into one helpful note), and naturalExample (a more natural or exam-friendly English sentence if helpful, or empty string if already great)."
         ].join(" ");
 
         const recent = conversationHistory.slice(-12).map(function (item) {
@@ -679,7 +679,7 @@
                 replyEn: { type: "STRING" },
                 replyJa: { type: "STRING" },
                 studentMood: { type: "STRING" },
-                teacherMood: { type: "STRING" },
+                playerMood: { type: "STRING" },
                 grammarCheck: {
                   type: "OBJECT",
                   properties: {
@@ -690,7 +690,7 @@
                   propertyOrdering: ["verdict", "comment", "naturalExample"]
                 }
               },
-              propertyOrdering: ["replyEn", "replyJa", "studentMood", "teacherMood", "grammarCheck"]
+              propertyOrdering: ["replyEn", "replyJa", "studentMood", "playerMood", "grammarCheck"]
             }
           }
         };
@@ -761,18 +761,18 @@
         ];
         studentTextEl.textContent = conversationHistory[0].text;
         studentHintEl.textContent = conversationHistory[0].ja;
-        teacherTextEl.textContent = "…";
+        playerTextEl.textContent = "…";
         setActiveSpeaker("student");
         isHintOpen = false;
         studentHintEl.classList.add("hidden");
         hintToggleBtn.textContent = "訳を見る";
         applySprite(studentImgEl, studentSlotEl, "student", "normal");
-        applySprite(teacherImgEl, teacherSlotEl, "teacher", "normal");
+        applySprite(playerImgEl, playerSlotEl, "player", "normal");
         resetWords(false);
         resetGrammarPanel();
         showError("");
         renderLog();
-        playTeacherEnter();
+        playplayerEnter();
       });
 
       chatForm.addEventListener("submit", async function (event) {
@@ -783,8 +783,8 @@
         if (!text) return;
 
         showError("");
-        teacherTextEl.textContent = text;
-        setActiveSpeaker("teacher");
+        playerTextEl.textContent = text;
+        setActiveSpeaker("player");
 
         isSending = true;
         sendBtn.disabled = true;
@@ -798,7 +798,7 @@
           const replyEn = (result && result.replyEn) || "Hehe, thanks for listening to me!";
           const replyJa = (result && result.replyJa) || "えへへ、話聞いてくれてありがとうございます！";
           const studentMood = (result && result.studentMood) || "normal";
-          const teacherMood = (result && result.teacherMood) || "happy";
+          const playerMood = (result && result.playerMood) || "happy";
           const grammarCheck = (result && result.grammarCheck) || null;
 
           conversationHistory.push({ role: "user", text: text, grammar: grammarCheck });
@@ -816,7 +816,7 @@
           hintToggleBtn.textContent = "訳を見る";
 
           applySprite(studentImgEl, studentSlotEl, "student", studentMood);
-          applySprite(teacherImgEl, teacherSlotEl, "teacher", teacherMood);
+          applySprite(playerImgEl, playerSlotEl, "player", playerMood);
 
           replyInput.value = "";
           renderLog();
@@ -841,7 +841,7 @@
       resetGrammarPanel();
       renderLog();
       setActiveSpeaker("student");
-      playTeacherEnter();
+      playplayerEnter();
     })();
   </script>
 </body>
