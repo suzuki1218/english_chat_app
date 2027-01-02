@@ -30,7 +30,7 @@
 
     .sprite-slot {
       position: relative;
-      height: 270px;
+      height: 220px;
       padding-bottom: 8px;
       display: flex;
       align-items: flex-end;
@@ -44,7 +44,7 @@
 
     @media (min-width: 768px) {
       .sprite-slot {
-        height: 344px;
+        height: 280px;
       }
     }
 
@@ -101,7 +101,7 @@
     .speech-bubble {
       position: relative;
       border-radius: 1.25rem;
-      padding: 0.75rem 1rem;
+      padding: 0.65rem 0.95rem;
       box-shadow: 0 6px 18px rgba(41, 37, 36, 0.12);
       transition: opacity 0.2s ease, transform 0.2s ease;
     }
@@ -137,10 +137,10 @@
     }
   </style>
 </head>
-<body class="px-3 py-4 sm:px-6 sm:py-6">
-  <main class="mx-auto flex w-full max-w-5xl flex-col gap-4">
+<body class="px-3 py-3 sm:px-6 sm:py-5">
+  <main class="mx-auto flex w-full max-w-5xl flex-col gap-3">
     <!-- 最上部：ターゲット1200風 単語パネル10個（タイトル帯なし） -->
-    <section class="rounded-3xl border border-amber-200/90 bg-white/90 p-3 shadow-sm backdrop-blur sm:p-4">
+    <section class="rounded-3xl border border-amber-200/90 bg-white/90 p-3 shadow-sm backdrop-blur">
       <div class="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
         <div class="flex items-center gap-2 text-xs font-bold text-stone-700">
           <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-amber-900">TARGET 1200</span>
@@ -174,10 +174,11 @@
       <div id="wordGridEl" class="grid grid-cols-2 gap-1.5 sm:grid-cols-5"></div>
     </section>
 
-    <section class="relative overflow-x-clip rounded-3xl border border-amber-200 bg-gradient-to-b from-sky-100/80 via-amber-50/90 to-emerald-50/80 px-3 pt-4 shadow-md sm:px-8 sm:pt-6">
+    <!-- 立ち絵・吹き出しエリア（解説枠ぶん少し高さを圧縮） -->
+    <section class="relative overflow-x-clip rounded-3xl border border-amber-200 bg-gradient-to-b from-sky-100/80 via-amber-50/90 to-emerald-50/80 px-3 pt-3 shadow-md sm:px-8 sm:pt-4">
       <div class="grid grid-cols-2 items-end gap-3 sm:gap-6">
         <!-- 左：生徒 -->
-        <div class="flex flex-col items-stretch gap-3">
+        <div class="flex flex-col items-stretch gap-2.5">
           <div id="studentBubbleEl" class="speech-bubble bubble-student bubble-active border border-amber-200 bg-white">
             <div class="mb-1 flex items-center justify-between gap-2">
               <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
@@ -191,7 +192,7 @@
                 訳を見る
               </button>
             </div>
-            <p id="studentTextEl" class="font-en text-base font-semibold leading-snug text-stone-800 sm:text-lg">
+            <p id="studentTextEl" class="font-en text-sm font-semibold leading-snug text-stone-800 sm:text-base">
               Hey! Welcome to the nurse's office. How are you feeling today?
             </p>
             <p id="studentHintEl" class="mt-1.5 hidden rounded-lg bg-stone-100 px-2.5 py-1.5 text-xs text-stone-600">
@@ -210,14 +211,14 @@
         </div>
 
         <!-- 右：先生 -->
-        <div class="flex flex-col items-stretch gap-3">
+        <div class="flex flex-col items-stretch gap-2.5">
           <div id="teacherBubbleEl" class="speech-bubble bubble-teacher bubble-idle border border-amber-300 bg-amber-100/95">
             <div class="mb-1 flex items-center justify-between gap-2">
               <span class="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
                 Teacher (You)
               </span>
             </div>
-            <p id="teacherTextEl" class="font-en text-base font-semibold leading-snug text-stone-800 sm:text-lg">
+            <p id="teacherTextEl" class="font-en text-sm font-semibold leading-snug text-stone-800 sm:text-base">
               …
             </p>
           </div>
@@ -233,33 +234,69 @@
         </div>
       </div>
 
-      <div class="mt-3 border-t border-amber-200/80 bg-white/95 -mx-3 px-4 py-3 sm:-mx-8 sm:px-6">
+      <div class="mt-2 border-t border-amber-200/80 bg-white/95 -mx-3 px-4 py-2 sm:-mx-8 sm:px-6">
         <div id="loadingRowEl" class="hidden items-center gap-2 text-xs font-medium text-amber-700">
           <span class="inline-block h-2.5 w-2.5 animate-ping rounded-full bg-amber-500"></span>
-          <span>返事を考えています...</span>
+          <span>返事とSVOC・語法をチェック中...</span>
         </div>
 
         <div
           id="errorBoxEl"
-          class="hidden rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+          class="hidden rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700"
         ></div>
       </div>
     </section>
 
+    <!-- 自由入力の直上：SVOC・語法解説枠 -->
+    <section
+      id="grammarPanelEl"
+      class="rounded-3xl border border-sky-200 bg-white/95 px-4 py-3 shadow-sm sm:px-5"
+    >
+      <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-bold text-sky-900">
+            SVOC / 語法チェック
+          </span>
+          <span
+            id="grammarVerdictEl"
+            class="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-bold text-stone-600"
+          >
+            未判定
+          </span>
+        </div>
+        <span id="grammarTargetEl" class="font-en truncate text-xs text-stone-500"></span>
+      </div>
+
+      <div class="grid gap-1.5 text-xs text-stone-700 sm:grid-cols-2">
+        <div class="rounded-xl bg-sky-50/70 px-3 py-2">
+          <span class="font-bold text-sky-900">文型・SVOC：</span>
+          <span id="grammarSvocEl">英文を送信すると文型と要素分解が表示されます。</span>
+        </div>
+        <div class="rounded-xl bg-amber-50/70 px-3 py-2">
+          <span class="font-bold text-amber-900">語法・改善案：</span>
+          <span id="grammarUsageEl">時制・前置詞・コロケーションの妥当性を確認します。</span>
+        </div>
+      </div>
+      <p id="grammarExampleEl" class="mt-1.5 hidden rounded-xl bg-stone-100 px-3 py-1.5 text-xs text-stone-700">
+        <span class="font-bold text-stone-800">自然な例：</span>
+        <span id="grammarExampleTextEl" class="font-en"></span>
+      </p>
+    </section>
+
     <!-- 台詞入力欄 -->
-    <section class="rounded-3xl border border-amber-200 bg-white/95 p-4 shadow-sm sm:p-5">
+    <section class="rounded-3xl border border-amber-200 bg-white/95 p-3.5 shadow-sm sm:p-4">
       <form id="chatForm" class="flex flex-col gap-2 sm:flex-row">
         <input
           id="replyInput"
           type="text"
           placeholder="先生の台詞を英語で入力（例: Do you have any symptoms like a fever?）"
           autocomplete="off"
-          class="flex-1 rounded-2xl border border-stone-300 bg-white px-4 py-3 text-sm text-stone-800 focus:border-amber-500 focus:outline-none"
+          class="flex-1 rounded-2xl border border-stone-300 bg-white px-4 py-2.5 text-sm text-stone-800 focus:border-amber-500 focus:outline-none"
         />
         <button
           id="sendBtn"
           type="submit"
-          class="rounded-2xl bg-stone-800 px-6 py-3 text-sm font-bold text-white hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-50"
+          class="rounded-2xl bg-stone-800 px-6 py-2.5 text-sm font-bold text-white hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           送信
         </button>
@@ -322,6 +359,13 @@
       const loadingRowEl = document.getElementById("loadingRowEl");
       const errorBoxEl = document.getElementById("errorBoxEl");
 
+      const grammarVerdictEl = document.getElementById("grammarVerdictEl");
+      const grammarTargetEl = document.getElementById("grammarTargetEl");
+      const grammarSvocEl = document.getElementById("grammarSvocEl");
+      const grammarUsageEl = document.getElementById("grammarUsageEl");
+      const grammarExampleEl = document.getElementById("grammarExampleEl");
+      const grammarExampleTextEl = document.getElementById("grammarExampleTextEl");
+
       const logToggleBtn = document.getElementById("logToggleBtn");
       const logPanelEl = document.getElementById("logPanelEl");
       const logListEl = document.getElementById("logListEl");
@@ -340,6 +384,42 @@
           ja: "やあ！保健室へようこそ。今日の調子はどう？"
         }
       ];
+
+      function resetGrammarPanel() {
+        grammarVerdictEl.textContent = "未判定";
+        grammarVerdictEl.className = "rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-bold text-stone-600";
+        grammarTargetEl.textContent = "";
+        grammarSvocEl.textContent = "英文を送信すると文型と要素分解が表示されます。";
+        grammarUsageEl.textContent = "時制・前置詞・コロケーションの妥当性を確認します。";
+        grammarExampleTextEl.textContent = "";
+        grammarExampleEl.classList.add("hidden");
+      }
+
+      function renderGrammarCheck(userText, check) {
+        const verdict = (check && check.verdict) || "要確認";
+        const svoc = (check && check.svoc) || "文型情報を取得できませんでした。";
+        const usageNote = (check && check.usageNote) || "語法メモはありません。";
+        const naturalExample = (check && check.naturalExample) || "";
+
+        grammarTargetEl.textContent = userText;
+        grammarVerdictEl.textContent = verdict;
+
+        if (/自然|ok|correct|good/i.test(verdict) && !/不自然|誤|要|修正/i.test(verdict)) {
+          grammarVerdictEl.className = "rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-900";
+        } else {
+          grammarVerdictEl.className = "rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900";
+        }
+
+        grammarSvocEl.textContent = svoc;
+        grammarUsageEl.textContent = usageNote;
+
+        if (naturalExample) {
+          grammarExampleTextEl.textContent = naturalExample;
+          grammarExampleEl.classList.remove("hidden");
+        } else {
+          grammarExampleEl.classList.add("hidden");
+        }
+      }
 
       function pickRandomWords(count) {
         const copy = WORD_POOL.slice();
@@ -509,6 +589,13 @@
             row.appendChild(ja);
           }
 
+          if (isUser && entry.grammar && entry.grammar.svoc) {
+            const g = document.createElement("div");
+            g.className = "mt-1 text-xs text-sky-800";
+            g.textContent = "[" + (entry.grammar.verdict || "確認") + "] " + entry.grammar.svoc;
+            row.appendChild(g);
+          }
+
           logListEl.appendChild(row);
         });
         logListEl.scrollTop = logListEl.scrollHeight;
@@ -531,7 +618,13 @@
             replyEn: cleaned,
             replyJa: "",
             studentMood: "normal",
-            teacherMood: "happy"
+            teacherMood: "happy",
+            grammarCheck: {
+              verdict: "要確認",
+              svoc: "JSON解析に失敗したため簡易表示です。",
+              usageNote: "",
+              naturalExample: ""
+            }
           };
         }
       }
@@ -575,7 +668,8 @@
           "Reply naturally in simple, warm English (1 to 2 short sentences max).",
           "Also provide a casual, natural Japanese translation of your reply in replyJa.",
           "Choose studentMood from: normal, happy, very_happy, low.",
-          "Choose teacherMood reflecting how the teacher's tone feels: normal, happy, very_happy."
+          "Choose teacherMood reflecting how the teacher's tone feels: normal, happy, very_happy.",
+          "Also inspect the teacher's latest English input and fill grammarCheck in concise Japanese: verdict (e.g. 自然, 少し不自然, 要修正), svoc (sentence pattern like SVO / SVOC and brief element breakdown), usageNote (grammar/preposition/collocation feedback), and naturalExample (a natural English phrasing if needed, or empty string if already natural)."
         ].join(" ");
 
         const recent = conversationHistory.slice(-12).map(function (item) {
@@ -597,9 +691,19 @@
                 replyEn: { type: "STRING" },
                 replyJa: { type: "STRING" },
                 studentMood: { type: "STRING" },
-                teacherMood: { type: "STRING" }
+                teacherMood: { type: "STRING" },
+                grammarCheck: {
+                  type: "OBJECT",
+                  properties: {
+                    verdict: { type: "STRING" },
+                    svoc: { type: "STRING" },
+                    usageNote: { type: "STRING" },
+                    naturalExample: { type: "STRING" }
+                  },
+                  propertyOrdering: ["verdict", "svoc", "usageNote", "naturalExample"]
+                }
               },
-              propertyOrdering: ["replyEn", "replyJa", "studentMood", "teacherMood"]
+              propertyOrdering: ["replyEn", "replyJa", "studentMood", "teacherMood", "grammarCheck"]
             }
           }
         };
@@ -678,6 +782,7 @@
         applySprite(studentImgEl, studentSlotEl, "student", "normal");
         applySprite(teacherImgEl, teacherSlotEl, "teacher", "normal");
         resetWords(false);
+        resetGrammarPanel();
         showError("");
         renderLog();
         playTeacherEnter();
@@ -707,14 +812,16 @@
           const replyJa = (result && result.replyJa) || "えへへ、話聞いてくれてありがとうございます！";
           const studentMood = (result && result.studentMood) || "normal";
           const teacherMood = (result && result.teacherMood) || "happy";
+          const grammarCheck = (result && result.grammarCheck) || null;
 
-          conversationHistory.push({ role: "user", text: text });
+          conversationHistory.push({ role: "user", text: text, grammar: grammarCheck });
           conversationHistory.push({ role: "model", text: replyEn, ja: replyJa });
 
           studentTextEl.textContent = replyEn;
           studentHintEl.textContent = replyJa;
           setActiveSpeaker("student");
 
+          renderGrammarCheck(text, grammarCheck);
           checkClearedWordsInText(replyEn);
 
           isHintOpen = false;
@@ -744,6 +851,7 @@
       });
 
       resetWords(true);
+      resetGrammarPanel();
       renderLog();
       setActiveSpeaker("student");
       playTeacherEnter();
