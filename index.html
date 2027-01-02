@@ -101,7 +101,7 @@
     .speech-bubble {
       position: relative;
       border-radius: 1rem;
-      padding: 0.45rem 0.75rem;
+      padding: 0.55rem 0.85rem;
       box-shadow: 0 4px 12px rgba(41, 37, 36, 0.1);
       transition: opacity 0.2s ease, transform 0.2s ease;
     }
@@ -174,12 +174,12 @@
       <div id="wordGridEl" class="grid grid-cols-2 gap-1 sm:grid-cols-5"></div>
     </section>
 
-    <!-- ステージ枠：立ち絵・吹き出し（上寄せ＆立ち絵86%） -->
+    <!-- ステージ枠：立ち絵・吹き出し（バッジ削除＆文字拡大＆立ち絵86%） -->
     <section class="relative flex min-h-0 flex-1 flex-col justify-between overflow-x-clip rounded-2xl border border-amber-200 bg-gradient-to-b from-sky-100/80 via-amber-50/90 to-emerald-50/80 px-2.5 pt-2.5 shadow-md sm:px-6 sm:pt-3">
       <div class="grid min-h-0 flex-1 grid-cols-2 items-stretch gap-2.5 sm:gap-5">
         <!-- 左：生徒 -->
         <div class="flex h-full min-h-0 flex-col justify-between gap-1.5">
-         <div id="studentBubbleEl" class="speech-bubble bubble-student bubble-active border border-amber-200 bg-white">
+          <div id="studentBubbleEl" class="speech-bubble bubble-student bubble-active border border-amber-200 bg-white">
             <div class="mb-1 flex justify-end">
               <button
                 id="hintToggleBtn"
@@ -196,13 +196,6 @@
               やあ！保健室へようこそ。今日の調子はどう？
             </p>
           </div>
-            <p id="studentTextEl" class="font-en line-clamp-2 text-xs font-semibold leading-snug text-stone-800 sm:text-sm">
-              Hey! Welcome to the nurse's office. How are you feeling today?
-            </p>
-            <p id="studentHintEl" class="mt-1 hidden rounded-md bg-stone-100 px-2 py-1 text-[11px] text-stone-600">
-              やあ！保健室へようこそ。今日の調子はどう？
-            </p>
-          </div>
           <div id="studentSlotEl" class="sprite-slot">
             <img
               id="studentImgEl"
@@ -214,9 +207,9 @@
           </div>
         </div>
 
-        <!-- 右：先生 -->
+        <!-- 右：プレイヤー -->
         <div class="flex h-full min-h-0 flex-col justify-between gap-1.5">
-         <div id="playerBubbleEl" class="speech-bubble bubble-player bubble-idle border border-amber-300 bg-amber-100/95">
+          <div id="playerBubbleEl" class="speech-bubble bubble-player bubble-idle border border-amber-300 bg-amber-100/95">
             <p id="playerTextEl" class="font-en line-clamp-2 text-sm font-semibold leading-snug text-stone-800 sm:text-lg">
               …
             </p>
@@ -225,7 +218,7 @@
             <img
               id="playerImgEl"
               src="player00.png"
-              alt="保健室の先生"
+              alt="プレイヤー"
               class="sprite-img player-flip"
               onerror="this.style.opacity='0.25';"
             />
@@ -236,7 +229,7 @@
       <div class="-mx-2.5 mt-1.5 shrink-0 border-t border-amber-200/80 bg-white/95 px-3 py-1 sm:-mx-6 sm:px-5">
         <div id="loadingRowEl" class="hidden items-center gap-2 text-[11px] font-medium text-amber-700">
           <span class="inline-block h-2 w-2 animate-ping rounded-full bg-amber-500"></span>
-          <span>thinking...</span>
+          <span>返事と受験英語チェック中...</span>
         </div>
 
         <div
@@ -254,7 +247,7 @@
       <div class="mb-1 flex items-center justify-between gap-2">
         <div class="flex items-center gap-1.5">
           <span class="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-900">
-            英語チェック
+            受験英語チェック
           </span>
           <span
             id="grammarVerdictEl"
@@ -267,7 +260,7 @@
       </div>
 
       <div class="rounded-lg bg-sky-50/70 px-2.5 py-1.5 text-[11px] leading-snug text-stone-700">
-        <span id="grammarCommentEl">英文を送信すると解説が表示されます。</span>
+        <span id="grammarCommentEl">英文を送信すると、文型・語法・頻出ポイントを踏まえた受験英語向けのワンポイント解説が表示されます。</span>
       </div>
       <p id="grammarExampleEl" class="mt-1 hidden truncate rounded-lg bg-stone-100 px-2.5 py-1 text-[11px] text-stone-700">
         <span class="font-bold text-stone-800">より自然な例：</span>
@@ -325,7 +318,31 @@
         { en: "appetite", ja: "食欲", stems: ["appetit"] },
         { en: "insomnia", ja: "不眠", stems: ["insomnia"] },
         { en: "infection", ja: "感染", stems: ["infect"] },
-        { en: "diagnosis", ja: "診断", stems: ["diagnos"] }
+        { en: "diagnosis", ja: "診断", stems: ["diagnos"] },
+        { en: "sore", ja: "ひりひりする・痛い", stems: ["sore"] },
+        { en: "cough", ja: "せき", stems: ["cough"] },
+        { en: "sneeze", ja: "くしゃみ", stems: ["sneez"] },
+        { en: "shiver", ja: "震える・悪寒", stems: ["shiver"] },
+        { en: "faint", ja: "気絶する・かすかな", stems: ["faint"] },
+        { en: "swollen", ja: "腫れた", stems: ["swollen", "swell"] },
+        { en: "bruise", ja: "あざ・打ち身", stems: ["bruis"] },
+        { en: "bleed", ja: "出血する", stems: ["bleed", "bled", "blood"] },
+        { en: "bandage", ja: "包帯・ばんそうこう", stems: ["bandag"] },
+        { en: "thermometer", ja: "体温計", stems: ["thermometer"] },
+        { en: "remedy", ja: "治療法・薬", stems: ["remedi", "remedy"] },
+        { en: "prevent", ja: "防ぐ・予防する", stems: ["prevent"] },
+        { en: "lack", ja: "不足", stems: ["lack"] },
+        { en: "stress", ja: "ストレス・負担", stems: ["stress"] },
+        { en: "anxious", ja: "不安な", stems: ["anxious", "anxiet"] },
+        { en: "nervous", ja: "緊張した", stems: ["nervous"] },
+        { en: "rest", ja: "休息", stems: ["rest"] },
+        { en: "concentrate", ja: "集中する", stems: ["concentrat"] },
+        { en: "skip", ja: "抜かす・飛ばす", stems: ["skip"] },
+        { en: "avoid", ja: "避ける", stems: ["avoid"] },
+        { en: "manage", ja: "やりくりする・対処する", stems: ["manag"] },
+        { en: "gradually", ja: "徐々に", stems: ["gradual"] },
+        { en: "improve", ja: "改善する", stems: ["improv"] },
+        { en: "condition", ja: "状態・体調", stems: ["condit"] }
       ];
 
       const wordGridEl = document.getElementById("wordGridEl");
@@ -380,7 +397,7 @@
         grammarVerdictEl.textContent = "未判定";
         grammarVerdictEl.className = "rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-600";
         grammarTargetEl.textContent = "";
-        grammarCommentEl.textContent = "英文を送信すると解説が表示されます。";
+        grammarCommentEl.textContent = "英文を送信すると、文型・語法・頻出ポイントを踏まえた受験英語向けのワンポイント解説が表示されます。";
         grammarExampleTextEl.textContent = "";
         grammarExampleEl.classList.add("hidden");
       }
@@ -530,7 +547,7 @@
         return (fromWindow || fromStorage).trim();
       }
 
-      function playplayerEnter() {
+      function playPlayerEnter() {
         playerImgEl.classList.remove("player-enter");
         playerImgEl.style.opacity = "0";
         void playerImgEl.offsetWidth;
@@ -649,14 +666,14 @@
 
         const targetList = activeWords.map(function (w) { return w.en; }).join(", ");
         const systemPrompt = [
-          "You are a friendly Japanese high school student hanging out in the cozy school nurse's office (保健室) chatting in English with the school nurse/player (the player).",
+          "You are a friendly Japanese high school student hanging out in the cozy school nurse's office (保健室) chatting in English with the player.",
           "This is an endless, relaxed, cozy conversation with no turn limit, no scores, and no hearts.",
           "Naturally weave in target vocabulary words when fitting the conversation: " + targetList + ".",
           "Reply naturally in simple, warm English (1 to 2 short sentences max).",
           "Also provide a casual, natural Japanese translation of your reply in replyJa.",
           "Choose studentMood from: normal, happy, very_happy, low.",
           "Choose playerMood reflecting how the player's tone feels: normal, happy, very_happy.",
-          "Also act as a Japanese high school English player coaching for university entrance exams (受験英語). Inspect the player's latest English input and fill grammarCheck in concise Japanese (1-2 short sentences): verdict (e.g. 自然, 惜しい, 要修正), comment (combine sentence structure like SVO/SVOC, key grammar/preposition/collocation rules, and exam tips such as common mistakes or useful paraphrases naturally into one helpful note), and naturalExample (a more natural or exam-friendly English sentence if helpful, or empty string if already great)."
+          "Also act as a Japanese high school English teacher coaching for university entrance exams (受験英語). Inspect the player's latest English input and fill grammarCheck in concise Japanese (1-2 short sentences): verdict (e.g. 自然, 惜しい, 要修正), comment (combine sentence structure like SVO/SVOC, key grammar/preposition/collocation rules, and exam tips such as common mistakes or useful paraphrases naturally into one helpful note), and naturalExample (a more natural or exam-friendly English sentence if helpful, or empty string if already great)."
         ].join(" ");
 
         const recent = conversationHistory.slice(-12).map(function (item) {
@@ -771,7 +788,7 @@
         resetGrammarPanel();
         showError("");
         renderLog();
-        playplayerEnter();
+        playPlayerEnter();
       });
 
       chatForm.addEventListener("submit", async function (event) {
@@ -840,7 +857,7 @@
       resetGrammarPanel();
       renderLog();
       setActiveSpeaker("student");
-      playplayerEnter();
+      playPlayerEnter();
     })();
   </script>
 </body>
