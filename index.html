@@ -237,7 +237,7 @@
       <div class="-mx-2.5 mt-1.5 shrink-0 border-t border-amber-200/80 bg-white/95 px-3 py-1 sm:-mx-6 sm:px-5">
         <div id="loadingRowEl" class="hidden items-center gap-2 text-[11px] font-medium text-amber-700">
           <span class="inline-block h-2 w-2 animate-ping rounded-full bg-amber-500"></span>
-          <span>返事と受験英語チェック中...</span>
+          <span>thinking...</span>
         </div>
 
         <div
@@ -255,7 +255,7 @@
       <div class="mb-1 flex items-center justify-between gap-2">
         <div class="flex items-center gap-1.5">
           <span class="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-900">
-            受験英語チェック
+            英語チェック
           </span>
           <span
             id="grammarVerdictEl"
@@ -268,7 +268,7 @@
       </div>
 
       <div class="rounded-lg bg-sky-50/70 px-2.5 py-1.5 text-[11px] leading-snug text-stone-700">
-        <span id="grammarCommentEl">英文を送信すると、文型・語法・頻出ポイントを踏まえた受験英語向けのワンポイント解説が表示されます。</span>
+        <span id="grammarCommentEl">英文を送信すると解説が表示されます。</span>
       </div>
       <p id="grammarExampleEl" class="mt-1 hidden truncate rounded-lg bg-stone-100 px-2.5 py-1 text-[11px] text-stone-700">
         <span class="font-bold text-stone-800">より自然な例：</span>
@@ -282,7 +282,7 @@
         <input
           id="replyInput"
           type="text"
-          placeholder="先生の台詞を英語で入力（例: Do you have any symptoms like a fever?）"
+          placeholder="台詞を英語で入力（例: Do you have any symptoms like a fever?）"
           autocomplete="off"
           class="min-w-0 flex-1 rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs text-stone-800 focus:border-amber-500 focus:outline-none sm:text-sm"
         />
@@ -381,7 +381,7 @@
         grammarVerdictEl.textContent = "未判定";
         grammarVerdictEl.className = "rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-600";
         grammarTargetEl.textContent = "";
-        grammarCommentEl.textContent = "英文を送信すると、文型・語法・頻出ポイントを踏まえた受験英語向けのワンポイント解説が表示されます。";
+        grammarCommentEl.textContent = "英文を送信すると解説が表示されます。";
         grammarExampleTextEl.textContent = "";
         grammarExampleEl.classList.add("hidden");
       }
