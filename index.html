@@ -28,19 +28,23 @@
       font-family: var(--font-en);
     }
 
-   .sprite-slot {
+    .sprite-slot {
       position: relative;
-      height: 268px;
-      padding-bottom: 6px;
+      height: 270px;
+      padding-bottom: 8px;
       display: flex;
       align-items: flex-end;
       justify-content: center;
       overflow: visible;
     }
 
+    .teacher-slot {
+      overflow: visible;
+    }
+
     @media (min-width: 768px) {
       .sprite-slot {
-        height: 340px;
+        height: 344px;
       }
     }
 
@@ -56,11 +60,6 @@
       -webkit-user-drag: none;
       transition: transform 0.25s ease, filter 0.25s ease;
     }
-
-    .teacher-slot {
-      overflow: visible;
-    }
-
 
     .teacher-flip {
       transform: scaleX(-1);
@@ -175,9 +174,10 @@
       <div id="wordGridEl" class="grid grid-cols-2 gap-1.5 sm:grid-cols-5"></div>
     </section>
 
-    <section class="relative overflow-x-clip rounded-3xl border border-amber-200 bg-gradient-to-b from-sky-100/80 via-amber-50/90 to-emerald-50/80 px-3 pt-4 shadow-md sm:px-8 sm:pt-6">      <div class="grid grid-cols-2 items-end gap-3 sm:gap-6">
+    <section class="relative overflow-x-clip rounded-3xl border border-amber-200 bg-gradient-to-b from-sky-100/80 via-amber-50/90 to-emerald-50/80 px-3 pt-4 shadow-md sm:px-8 sm:pt-6">
+      <div class="grid grid-cols-2 items-end gap-3 sm:gap-6">
         <!-- 左：生徒 -->
-        <div class="flex flex-col items-stretch gap-2">
+        <div class="flex flex-col items-stretch gap-3">
           <div id="studentBubbleEl" class="speech-bubble bubble-student bubble-active border border-amber-200 bg-white">
             <div class="mb-1 flex items-center justify-between gap-2">
               <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
@@ -210,7 +210,7 @@
         </div>
 
         <!-- 右：先生 -->
-        <div class="flex flex-col items-stretch gap-2">
+        <div class="flex flex-col items-stretch gap-3">
           <div id="teacherBubbleEl" class="speech-bubble bubble-teacher bubble-idle border border-amber-300 bg-amber-100/95">
             <div class="mb-1 flex items-center justify-between gap-2">
               <span class="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
