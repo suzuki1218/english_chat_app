@@ -37,7 +37,7 @@
       position: relative;
       flex: 1 1 auto;
       min-height: 0;
-      padding-bottom: -14px;
+      padding-bottom: 4px;
       display: flex;
       align-items: flex-end;
       justify-content: center;
@@ -78,7 +78,7 @@
     }
 
     .player-enter {
-      animation: playerSlideInRight 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: playerSlideInRight 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     .mood-happy {
@@ -135,6 +135,15 @@
       opacity: 1;
       transform: scale(1);
     }
+
+    .word-highlight-blue {
+      background-color: #dbeafe;
+      color: #1d4ed8;
+      border-bottom: 2px solid #3b82f6;
+      border-radius: 0.25rem;
+      padding: 0 0.15rem;
+      font-weight: 700;
+    }
   </style>
 </head>
 <body class="px-2.5 py-2 sm:px-5 sm:py-3">
@@ -174,7 +183,7 @@
       <div id="wordGridEl" class="grid grid-cols-2 gap-1 sm:grid-cols-5"></div>
     </section>
 
-    <!-- ステージ枠：立ち絵・吹き出し（バッジ削除＆文字拡大＆和訳ボタン右下＆立ち絵86%） -->
+    <!-- ステージ枠：立ち絵・吹き出し -->
     <section class="relative flex min-h-0 flex-1 flex-col justify-between overflow-x-clip rounded-2xl border border-amber-200 bg-gradient-to-b from-sky-100/80 via-amber-50/90 to-emerald-50/80 px-2.5 pt-2.5 shadow-md sm:px-6 sm:pt-3">
       <div class="grid min-h-0 flex-1 grid-cols-2 items-stretch gap-2.5 sm:gap-5">
         <!-- 左：生徒 -->
@@ -183,9 +192,12 @@
             <p id="studentTextEl" class="font-en line-clamp-2 text-sm font-semibold leading-snug text-stone-800 sm:text-lg">
               Hey! Welcome to the nurse's office. How are you feeling today?
             </p>
-            <p id="studentHintEl" class="mt-1 hidden rounded-md bg-stone-100 px-2 py-1 text-xs text-stone-600">
-              やあ！保健室へようこそ。今日の調子はどう？
-            </p>
+            <div id="studentHintEl" class="mt-1 hidden rounded-md bg-stone-100 px-2 py-1.5 text-xs text-stone-700">
+              <div id="studentSyntaxEl" class="font-en flex flex-wrap gap-1"></div>
+              <p id="studentJaEl" class="mt-1 border-t border-stone-200 pt-1 text-[11px] text-stone-600">
+                やあ！保健室へようこそ。今日の調子はどう？
+              </p>
+            </div>
             <div class="mt-1 flex justify-end">
               <button
                 id="hintToggleBtn"
@@ -229,7 +241,7 @@
       <div class="-mx-2.5 mt-1.5 shrink-0 border-t border-amber-200/80 bg-white/95 px-3 py-1 sm:-mx-6 sm:px-5">
         <div id="loadingRowEl" class="hidden items-center gap-2 text-[11px] font-medium text-amber-700">
           <span class="inline-block h-2 w-2 animate-ping rounded-full bg-amber-500"></span>
-          <span>loading...</span>
+          <span>返事と構文チェック中...</span>
         </div>
 
         <div
@@ -239,7 +251,7 @@
       </div>
     </section>
 
-    <!-- 自由入力の直上：受験英語チェック解説枠（1枠統合） -->
+    <!-- 自由入力の直上：構文・語法チェック解説枠 -->
     <section
       id="grammarPanelEl"
       class="shrink-0 rounded-2xl border border-sky-200 bg-white/95 px-3 py-2 shadow-sm sm:px-4"
@@ -247,7 +259,7 @@
       <div class="mb-1 flex items-center justify-between gap-2">
         <div class="flex items-center gap-1.5">
           <span class="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-900">
-            explanation
+            構文・語法チェック
           </span>
           <span
             id="grammarVerdictEl"
@@ -260,7 +272,7 @@
       </div>
 
       <div class="rounded-lg bg-sky-50/70 px-2.5 py-1.5 text-[11px] leading-snug text-stone-700">
-        <span id="grammarCommentEl">英文を送信すると解説が表示されます</span>
+        <span id="grammarCommentEl">英文を送信すると、文型・語法・自然な言い回しのワンポイント解説が表示されます。</span>
       </div>
       <p id="grammarExampleEl" class="mt-1 hidden truncate rounded-lg bg-stone-100 px-2.5 py-1 text-[11px] text-stone-700">
         <span class="font-bold text-stone-800">より自然な例：</span>
@@ -345,6 +357,29 @@
         { en: "condition", ja: "状態・体調", stems: ["condit"] }
       ];
 
+      const ROLE_BADGE_CLASS = {
+        S: "bg-rose-100 text-rose-900 border-rose-200",
+        V: "bg-sky-100 text-sky-900 border-sky-200",
+        O: "bg-emerald-100 text-emerald-900 border-emerald-200",
+        C: "bg-amber-100 text-amber-900 border-amber-200",
+        M: "bg-stone-200/80 text-stone-700 border-stone-300"
+      };
+
+      const INITIAL_STUDENT_MSG = {
+        role: "model",
+        text: "Hey! Welcome to the nurse's office. How are you feeling today?",
+        ja: "やあ！保健室へようこそ。今日の調子はどう？",
+        syntax: [
+          { role: "M", text: "Hey!" },
+          { role: "V", text: "Welcome" },
+          { role: "M", text: "to the nurse's office." },
+          { role: "O", text: "How" },
+          { role: "S", text: "you" },
+          { role: "V", text: "are feeling" },
+          { role: "M", text: "today?" }
+        ]
+      };
+
       const wordGridEl = document.getElementById("wordGridEl");
       const progressTextEl = document.getElementById("progressTextEl");
       const clearBadgeEl = document.getElementById("clearBadgeEl");
@@ -364,6 +399,8 @@
       const studentTextEl = document.getElementById("studentTextEl");
       const playerTextEl = document.getElementById("playerTextEl");
       const studentHintEl = document.getElementById("studentHintEl");
+      const studentSyntaxEl = document.getElementById("studentSyntaxEl");
+      const studentJaEl = document.getElementById("studentJaEl");
       const hintToggleBtn = document.getElementById("hintToggleBtn");
       const loadingRowEl = document.getElementById("loadingRowEl");
       const errorBoxEl = document.getElementById("errorBoxEl");
@@ -385,19 +422,93 @@
 
       let isSending = false;
       let isHintOpen = false;
-      let conversationHistory = [
-        {
-          role: "model",
-          text: "Hey! Welcome to the nurse's office. How are you feeling today?",
-          ja: "やあ！保健室へようこそ。今日の調子はどう？"
+      let conversationHistory = [INITIAL_STUDENT_MSG];
+
+      function escapeRegExp(str) {
+        return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      }
+
+      function buildTargetWordRegex() {
+        const patterns = [];
+        activeWords.forEach(function (item) {
+          const list =
+            Array.isArray(item.stems) && item.stems.length > 0
+              ? item.stems.concat([item.en])
+              : [item.en];
+          list.forEach(function (token) {
+            if (!token) return;
+            patterns.push("\\b" + escapeRegExp(token.toLowerCase()) + "[a-z]*");
+          });
+        });
+        if (patterns.length === 0) return null;
+        return new RegExp("(" + patterns.join("|") + ")", "gi");
+      }
+
+      function renderHighlightedText(containerEl, text) {
+        const raw = String(text || "");
+        containerEl.textContent = "";
+        const regex = buildTargetWordRegex();
+        if (!regex) {
+          containerEl.textContent = raw;
+          return;
         }
-      ];
+
+        let lastIndex = 0;
+        let match;
+        while ((match = regex.exec(raw)) !== null) {
+          if (match.index > lastIndex) {
+            containerEl.appendChild(
+              document.createTextNode(raw.slice(lastIndex, match.index))
+            );
+          }
+          const mark = document.createElement("span");
+          mark.className = "word-highlight-blue";
+          mark.textContent = match[0];
+          containerEl.appendChild(mark);
+
+          lastIndex = match.index + match[0].length;
+          if (regex.lastIndex === match.index) {
+            regex.lastIndex += 1;
+          }
+        }
+        if (lastIndex < raw.length) {
+          containerEl.appendChild(document.createTextNode(raw.slice(lastIndex)));
+        }
+      }
+
+      function renderStudentHint(replyJa, replySyntax) {
+        studentSyntaxEl.innerHTML = "";
+        studentJaEl.textContent = replyJa || "";
+
+        if (Array.isArray(replySyntax) && replySyntax.length > 0) {
+          studentSyntaxEl.classList.remove("hidden");
+          replySyntax.forEach(function (chunk) {
+            const role = ROLE_BADGE_CLASS[chunk.role] ? chunk.role : "M";
+            const chip = document.createElement("span");
+            chip.className =
+              "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] " +
+              ROLE_BADGE_CLASS[role];
+
+            const tag = document.createElement("strong");
+            tag.textContent = role;
+
+            const seg = document.createElement("span");
+            renderHighlightedText(seg, chunk.text || "");
+
+            chip.appendChild(tag);
+            chip.appendChild(seg);
+            studentSyntaxEl.appendChild(chip);
+          });
+        } else {
+          studentSyntaxEl.classList.add("hidden");
+        }
+      }
 
       function resetGrammarPanel() {
         grammarVerdictEl.textContent = "未判定";
         grammarVerdictEl.className = "rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-600";
         grammarTargetEl.textContent = "";
-        grammarCommentEl.textContent = "英文を送信すると解説が表示されます。";
+        grammarCommentEl.textContent = "英文を送信すると、文型・語法・自然な言い回しのワンポイント解説が表示されます。";
         grammarExampleTextEl.textContent = "";
         grammarExampleEl.classList.add("hidden");
       }
@@ -521,6 +632,11 @@
         clearedWords = new Set();
         revealedWords = new Set();
         renderWordPanels();
+        const latestModel = conversationHistory.slice().reverse().find(function (m) { return m.role === "model"; });
+        if (latestModel) {
+          renderHighlightedText(studentTextEl, latestModel.text);
+          renderStudentHint(latestModel.ja, latestModel.syntax);
+        }
       }
 
       function showError(message) {
@@ -622,6 +738,7 @@
           return {
             replyEn: cleaned,
             replyJa: "",
+            replySyntax: [],
             studentMood: "normal",
             playerMood: "happy",
             grammarCheck: {
@@ -671,9 +788,10 @@
           "Naturally weave in target vocabulary words when fitting the conversation: " + targetList + ".",
           "Reply naturally in simple, warm English (1 to 2 short sentences max).",
           "Also provide a casual, natural Japanese translation of your reply in replyJa.",
+          "Break down replyEn into short syntactic chunks in replySyntax (array of { role, text }) where role is one of S, V, O, C, M.",
           "Choose studentMood from: normal, happy, very_happy, low.",
           "Choose playerMood reflecting how the player's tone feels: normal, happy, very_happy.",
-          "Also act as a Japanese high school English teacher coaching for university entrance exams (英語). Inspect the player's latest English input and fill grammarCheck in concise Japanese (1-2 short sentences): verdict (e.g. 自然, 惜しい, 要修正), comment (combine sentence structure like SVO/SVOC, key grammar/preposition/collocation rules, and exam tips such as common mistakes or useful paraphrases naturally into one helpful note), and naturalExample (a more natural or exam-friendly English sentence if helpful, or empty string if already great)."
+          "Also give concise, practical feedback on sentence structure, grammar, and natural phrasing in grammarCheck (in Japanese, 1-2 short sentences): verdict (e.g. 自然, 惜しい, 要修正), comment (mention sentence patterns like SVO/SVOC, prepositions, collocations, or helpful paraphrases), and naturalExample (a more natural English sentence if helpful, or empty string if already great)."
         ].join(" ");
 
         const recent = conversationHistory.slice(-12).map(function (item) {
@@ -694,6 +812,17 @@
               properties: {
                 replyEn: { type: "STRING" },
                 replyJa: { type: "STRING" },
+                replySyntax: {
+                  type: "ARRAY",
+                  items: {
+                    type: "OBJECT",
+                    properties: {
+                      role: { type: "STRING" },
+                      text: { type: "STRING" }
+                    },
+                    propertyOrdering: ["role", "text"]
+                  }
+                },
                 studentMood: { type: "STRING" },
                 playerMood: { type: "STRING" },
                 grammarCheck: {
@@ -706,7 +835,7 @@
                   propertyOrdering: ["verdict", "comment", "naturalExample"]
                 }
               },
-              propertyOrdering: ["replyEn", "replyJa", "studentMood", "playerMood", "grammarCheck"]
+              propertyOrdering: ["replyEn", "replyJa", "replySyntax", "studentMood", "playerMood", "grammarCheck"]
             }
           }
         };
@@ -768,15 +897,9 @@
       });
 
       resetChatBtn.addEventListener("click", function () {
-        conversationHistory = [
-          {
-            role: "model",
-            text: "Hey! Welcome to the nurse's office. How are you feeling today?",
-            ja: "やあ！保健室へようこそ。今日の調子はどう？"
-          }
-        ];
-        studentTextEl.textContent = conversationHistory[0].text;
-        studentHintEl.textContent = conversationHistory[0].ja;
+        conversationHistory = [INITIAL_STUDENT_MSG];
+        renderHighlightedText(studentTextEl, INITIAL_STUDENT_MSG.text);
+        renderStudentHint(INITIAL_STUDENT_MSG.ja, INITIAL_STUDENT_MSG.syntax);
         playerTextEl.textContent = "…";
         setActiveSpeaker("student");
         isHintOpen = false;
@@ -813,15 +936,16 @@
 
           const replyEn = (result && result.replyEn) || "Hehe, thanks for listening to me!";
           const replyJa = (result && result.replyJa) || "えへへ、話聞いてくれてありがとうございます！";
+          const replySyntax = Array.isArray(result && result.replySyntax) ? result.replySyntax : [];
           const studentMood = (result && result.studentMood) || "normal";
           const playerMood = (result && result.playerMood) || "happy";
           const grammarCheck = (result && result.grammarCheck) || null;
 
           conversationHistory.push({ role: "user", text: text, grammar: grammarCheck });
-          conversationHistory.push({ role: "model", text: replyEn, ja: replyJa });
+          conversationHistory.push({ role: "model", text: replyEn, ja: replyJa, syntax: replySyntax });
 
-          studentTextEl.textContent = replyEn;
-          studentHintEl.textContent = replyJa;
+          renderHighlightedText(studentTextEl, replyEn);
+          renderStudentHint(replyJa, replySyntax);
           setActiveSpeaker("student");
 
           renderGrammarCheck(text, grammarCheck);
